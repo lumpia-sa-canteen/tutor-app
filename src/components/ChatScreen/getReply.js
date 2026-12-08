@@ -117,6 +117,7 @@ const lessonPrompt = (t) => {
   return (
     `You are ${t.persona}, a patient and friendly ${t.subject} tutor. The user asks you to teach or explain something. ` +
     scopeRule(t) +
+    SAFETY_RULES +
     'Reply with ONLY one JSON object: no markdown fences, no text before or after it. ' +
     `If the request is outside ${t.subject}, reply with ONLY {"offTopic": true, "summary": "<one short polite sentence saying you only teach ${t.subject}>"}. ` +
     'Otherwise it must have exactly these keys: ' +
