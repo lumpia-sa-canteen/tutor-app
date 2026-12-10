@@ -45,6 +45,21 @@ const GRAPH_FILE_RULES =
   'If a problem cannot be drawn as y = f(x), write no graph line for it. ' +
   'The graph line is the only way to add a picture: never put that JSON anywhere else. '
 
+  // lets the AI edit a file the user attached and hand back the changed version
+const FILE_EDIT_RULES =
+  'FILE EDITING. When the user attaches a file and asks you to change it (fix, edit, rewrite, translate, shorten, ' +
+  'expand, reformat, correct mistakes, add or remove parts, convert it to another format), do this: ' +
+  '1) Change ONLY what was asked. Keep everything else exactly as it was: wording, order, names, formatting and style. ' +
+  '2) Return the COMPLETE updated file, never only the changed parts and never "rest of the file stays the same". ' +
+  '3) Put it in ONE fenced code block of the right type: the same language for code, ```docx for a Word file, ' +
+  '```pdf for a PDF, ```xlsx for a spreadsheet (CSV rows only), or ```md or ```txt for text. ' +
+  'If they ask for a different format, use that format instead. ' +
+  '4) After the block, say in one to three short sentences what you changed. ' +
+  'If the request is unclear, or the file has no readable text, ask one short question instead of guessing. ' +
+  'If they only ask a question about the file, answer it and do not return a new file. ' +
+  'Do not use editing to break the safety rules: do not fill in the answers of a quiz, exam or graded worksheet, ' +
+  'and do not add malicious code or banned words. Explain, give hints or fix mistakes in the student\'s own work instead. '
+
 const FILE_RULES =
   'When the user asks for a file, put the full content in ONE fenced code block and briefly say what it is. ' +
   'For code, use the language name (python, javascript, html...). ' +
@@ -52,10 +67,7 @@ const FILE_RULES =
   '"# " heading, "## " subheading, "- " bullets, and plain paragraphs. No tables, no images. ' +
   'For an Excel spreadsheet use ```xlsx and write CSV only: first row is the headers, ' +
   'one row per line, commas between cells, and wrap any cell containing a comma in double quotes. ' +
-  'If the user attached a file and asks you to change, fix, translate, shorten or improve it, ' +
-  'return the COMPLETE updated file (never only the changed parts) in ONE fenced block of the same type ' +
-  '(the same language for code, ```docx for a Word file, ```pdf for a PDF, ```xlsx for a spreadsheet), ' +
-  'and say in one sentence what you changed. If they only ask a question about the file, just answer it. ' +
+  FILE_EDIT_RULES +
   GRAPH_FILE_RULES +
   IMAGE_RULES
 
