@@ -11,6 +11,7 @@ import GraphButton from './GraphButton';
 import SampleBox from './SampleBox';
 import AttachControl from './AttachControl';
 import LoadPrompt from '../LoadPrompt/LoadPrompt';
+import TryItOverlay from '../TryIt/TryItOverlay';
 import './ChatScreen.css';
 
 const CHIBI_MS = 3000;                      // how long the chibi stays on screen after a reply
@@ -91,6 +92,8 @@ export default function ChatScreen({
   const [copied, setCopied] = useState(false);
   const [sampleOpen, setSampleOpen] = useState(false);   // the sample input / output box (coding tutor)
   const [sampleSeen, setSampleSeen] = useState(false);   // true once the hopping box was clicked
+
+  const [tryOpen, setTryOpen] = useState(false);   // the "Now try it yourself!" window
 
   // coding tutor: the sample runs of the current lesson, and whether the hopping box shows
   const samples = kind === 'code' && lesson ? lesson.samples : [];
@@ -592,6 +595,11 @@ export default function ChatScreen({
                       </div>
                     </li>
                   )}
+                  <li>
+                    <button type="button" className="tryit-start" onClick={() => setTryOpen(true)}>
+                      Now try it yourself!
+                    </button>
+                  </li>
                 </ol>
               ) : (
                 <p className="tutor__empty">{tutor.emptyFlow}</p>
@@ -716,6 +724,11 @@ export default function ChatScreen({
           <div className={`chat__shutter chat__shutter--top chat__shutter--${curtain}`} />
           <div className={`chat__shutter chat__shutter--bottom chat__shutter--${curtain}`} />
         </div>
+      )}
+
+      {/* practice window: closing it unmounts it, so the next opening makes new challenges */}
+      {tryOpen && lesson && (
+        <TryItOverlay lesson={lesson} tutor={tutor} codename={codename} onClose={() => setTryOpen(false)} />
       )}
 
       {/* codename box for loading a session */}
