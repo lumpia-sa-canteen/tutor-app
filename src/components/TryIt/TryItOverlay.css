@@ -35,6 +35,7 @@
   translate: calc(var(--mx, 0) * 14px) calc(var(--my, 0) * 10px);
 }
 .tryit header {
+  flex: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -42,17 +43,34 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 .tryit h2, .tryit h3 { margin: 0 0 0.6rem; letter-spacing: 0.08em; }
+
+/* two equal columns that fill the window, so both bottoms line up */
 .tryit__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(24rem, 1fr);
   gap: 1.6rem;
   padding-top: 1rem;
 }
-.tryit__part { min-width: 0; }
+.tryit__part {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tryit__part h3 { flex: none; }
+
+/* a long question scrolls */
+.tryit__part > p {
+  flex: none;
+  max-height: 5.5rem;
+  overflow-y: auto;
+  margin: 0 0 0.8rem;
+}
+
 .tryit pre,
 .tryit textarea {
   width: 100%;
@@ -67,11 +85,45 @@
   line-height: 1.6;
   white-space: pre;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
-.tryit textarea { resize: vertical; }
-.tryit__row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+
+/* the code to read takes up to half the column, then scrolls */
+.tryit pre {
+  flex: 0 1 auto;
+  min-height: 5rem;
+  max-height: 50%;
+}
+
+/* the answer boxes fill whatever height is left */
+.tryit textarea {
+  flex: 1 1 0;
+  min-height: 7rem;
+  resize: none;
+}
+
+/* fixed height, so a long hint scrolls and doesn't push the boxes */
+.tryit__row {
+  flex: none;
+  height: 4.5rem;
+  overflow-y: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.tryit__row > div { flex: 1; min-width: 0; }
 .tryit__ok { color: #7ee2a8; font-size: 1.2rem; }
 .tryit__no { color: #ff8f8f; font-size: 1.2rem; }
 .tryit__no small { color: #ddd; }
+
+/* phones and narrow windows: one column, the window scrolls */
+@media (max-width: 800px) {
+  .tryit__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 26rem;
+  }
+}
 
 @keyframes tryit-in { from { opacity: 0; } }
