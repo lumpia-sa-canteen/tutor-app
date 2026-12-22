@@ -1,77 +1,34 @@
 .dive {
+  --mx: 0;
+  --my: 0;
+  --sbar-h: clamp(2.8rem, 6.5vh, 3.8rem);
+  --sbar-step: calc(var(--sbar-h) * 0.9);
+  --sbar-bg: rgba(201, 208, 218, 0.16);
+  --sbar-bg-hover: rgba(201, 208, 218, 0.28);
+  --sbar-line: rgba(255, 255, 255, 0.18);
+  --sbar-text: rgba(255, 255, 255, 0.92);
+
   position: fixed;
   inset: 0;
   z-index: 1;
+  overflow: hidden;
   background: #000;
   color: #fff;
 }
 
-.dive__nav {
+/* parallax: the background moves against the cursor, the front moves with it */
+.dive__backdrop {
   position: absolute;
-  top: 1.2rem;
-  left: 1.2rem;
-  z-index: 2;
+  inset: -40px; /* extra room so no edge shows while moving */
+  background: center / cover no-repeat;
+  opacity: 0.22;
+  translate: calc(var(--mx) * -28px) calc(var(--my) * -18px);
 }
-
-.dive__toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.55rem 1.1rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  cursor: pointer;
+.dive .memory {
+  z-index: 1;
+  translate: calc(var(--mx) * 10px) calc(var(--my) * 6px);
 }
-
-.dive__toggle:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.dive__caret {
-  display: inline-block;
-  transition: transform 0.2s ease;
-}
-
-.dive__caret--open {
-  transform: rotate(180deg);
-}
-
-.dive__list {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  min-width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  background: rgba(34, 37, 42, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.dive__item {
-  display: block;
-  width: 100%;
-  padding: 0.65rem 1.1rem;
-  background: transparent;
-  border: 0;
-  color: #fff;
-  font: inherit;
-  letter-spacing: 0.1em;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.dive__item:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.dive__toggle:focus-visible,
-.dive__item:focus-visible {
-  outline: 2px solid #8fb8ff;
-  outline-offset: 2px;
+.dive .memory__chibi {
+  z-index: 1;
+  translate: calc(var(--mx) * 26px) calc(var(--my) * 16px);
 }
