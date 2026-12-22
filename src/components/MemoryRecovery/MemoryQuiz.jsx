@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { kindOf } from '../ChatScreen/LessonKind';
 
 async function askJson(prompt, tutor, codename) {
@@ -59,8 +59,7 @@ export default function MemoryQuiz({ lesson, tutor, codename, onPass, onBack }) 
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
 
-  const create = () => {
-    setFailed(false);
+    const create = useCallback(() => {
     makeQuiz(lesson, tutor, codename)
       .then((q) => {
         setQuiz(q);
@@ -68,13 +67,13 @@ export default function MemoryQuiz({ lesson, tutor, codename, onPass, onBack }) 
         if (q.type === 'order') setSteps(shuffle(q.steps));
       })
       .catch(() => setFailed(true));
-  };
+  }, [lesson, tutor, codename]);
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current) return; // only one request per opening
     started.current = true;
     create();
-  }, []);
+  }, [create]);
 
   const move = (i, by) => {
     const next = [...steps];
@@ -122,8 +121,8 @@ Reply with ONLY JSON: {"correct": true or false}`,
       <button type="button" onClick={onBack}>Back to memory map</button>
       <h2>{lesson.title}</h2>
 
-      {failed ? (
-        <p>Could not create a challenge. <button type="button" onClick={create}>Try again</button></p>
+           {failed ? (
+        <p>Could not create a challenge. <button type="button" onClick={() => { setFailed(false); create(); }}>Try again</button></p>
       ) : !quiz ? (
         <p role="status">{tutor.persona} is searching your memories...</p>
       ) : (
