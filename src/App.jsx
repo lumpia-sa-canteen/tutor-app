@@ -18,6 +18,7 @@ import { loadSession, sessionExists } from './data/sessionApi';
 import { getTutor, rememberTutor, getSavedTutorId } from './data/tutors';
 import { loadScale, saveScale } from './data/uiScale';
 import { authEnabled, onAuthChange } from './data/auth';              // NEW
+import { playVoice } from './hooks/playVoice';
 
 // each key is the id of a main menu item, the list is what its bar shows
 const subMenus = {
@@ -393,7 +394,8 @@ export default function App() {
       handleExit();
       return;
     }
-    if (id === 'new-session') {      // first choose the tutor, then the session starts
+    if (id === 'new-session') {  
+      playVoice('/resources/voice/new_session.mp3', { volume: sfxVolume / 100});    // first choose the tutor, then the session starts
       setTutorPick(true);
       return;
     }
