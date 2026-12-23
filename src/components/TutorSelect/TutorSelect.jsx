@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { tutors } from '../../data/tutors';
 import useParallax from '../../hooks/useParallax';
+import { playVoice } from '../../hooks/playVoice';
 import './TutorSelect.css';
 
 // how much of the character shows in the square card, compared with the small round icon
@@ -10,7 +11,7 @@ const CARD_ZOOM = 0.55;
 // one box holding the tutor cards side by side, with no gaps. Click a card: it lights up, the
 // background blurs and a confirm question appears under the box.
 // Yes -> onConfirm(tutor). No / Esc / click outside -> back to the cards.
-export default function TutorSelect({ onConfirm, onClose }) {
+export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
   const rootRef = useParallax();                 // sets --mx and --my from the cursor or phone tilt
   const [picked, setPicked] = useState(null);       // id of the clicked tutor, or null
 
@@ -60,7 +61,10 @@ export default function TutorSelect({ onConfirm, onClose }) {
                 key={t.id}
                 type="button"
                 className={`tutor-pick__card ${state}`}
-                onClick={() => setPicked(t.id)}
+                onClick={() => {
+                  setPicked(t.id);
+                  playVoice('/resources/voice/tutor_select.mp3', { volume: voiceVolume });
+                }}
                 aria-label={t.name}
                 aria-pressed={picked === t.id}
                 title={t.name}
