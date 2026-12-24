@@ -406,6 +406,7 @@ export default function App() {
       return;
     }
     if (id === 'deep-dive') {        // ask for the codename of a session to deep dive into
+      playVoice('/resources/voice/dive_session.mp3', { volume: sfxVolume / 100 });
       setDivePrompt(true);
       return;
     }
