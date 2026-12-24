@@ -397,6 +397,9 @@ export default function App() {
     if (id === 'load') {             // sound for the Load button next to Start
       playVoice('/resources/voice/load_sfx.mp3', { volume: sfxVolume / 100 });
     }
+    if (id === 'menu') {             // sound for the Menu button next to Load
+      playVoice('/resources/voice/menu_sfx.mp3', { volume: sfxVolume / 100 });
+    }
     if (id === 'new-session') {      // first choose the tutor, then the session starts
       playVoice('/resources/voice/new_session.mp3', { volume: sfxVolume / 100 });
       setTutorPick(true);
