@@ -113,7 +113,7 @@ export default function App() {
   const [curtainMs, setCurtainMs] = useState(MENU_FADE_OUT_MS);   // fade length of the curtain
   const [shutter, setShutter] = useState(false);     // top and bottom panels closing
   const [exiting, setExiting] = useState(false);
-  const [volume, setVolume] = useState(15);          // music, 0 to 100
+  const [volume, setVolume] = useState(30);          // music, 0 to 100
   const [sfxVolume, setSfxVolume] = useState(80);    // button sounds and voices, 0 to 100
   const [uiScale, setUiScale] = useState(loadScale); // size of the whole UI in percent, remembered on the device
   const [codename, setCodename] = useState('');      // the active session's codename
@@ -410,6 +410,7 @@ export default function App() {
       return;
     }
     if (id === 'load-session') {     // ask for the codename of a saved session
+      playVoice('/resources/voice/load_session.mp3', { volume: sfxVolume / 100 });
       setLoadPrompt(true);
       return;
     }
