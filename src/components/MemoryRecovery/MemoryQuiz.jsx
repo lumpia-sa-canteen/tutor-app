@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kindOf } from '../ChatScreen/LessonKind';
+import { getSfxLevel } from '../ChatScreen/playSound';
 
 async function askJson(prompt, tutor, codename) {
   for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest']) {
