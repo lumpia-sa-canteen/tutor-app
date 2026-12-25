@@ -114,7 +114,7 @@ export default function App() {
   const [curtainMs, setCurtainMs] = useState(MENU_FADE_OUT_MS);   // fade length of the curtain
   const [shutter, setShutter] = useState(false);     // top and bottom panels closing
   const [exiting, setExiting] = useState(false);
-  const [volume, setVolume] = useState(30);          // music, 0 to 100
+  const [volume, setVolume] = useState(15);          // music, 0 to 100
   const [sfxVolume, setSfxVolume] = useState(80);    // button sounds and voices, 0 to 100
   const [uiScale, setUiScale] = useState(loadScale); // size of the whole UI in percent, remembered on the device
   const [codename, setCodename] = useState('');      // the active session's codename
@@ -128,6 +128,7 @@ export default function App() {
   const sfxVolumeRef = useRef(0.8);                  // lets playClick read the latest level
   const busyRef = useRef(false);                     // true while a screen change runs
   const sfxRef = useRef(null);                       // the intro sound
+  const testRef = useRef(null);                      // the slider test sound
   const bgmRef = useRef(null);                       // menu music (audio element)
   const sessionBgmRef = useRef(null);                // session, chat and deep dive music
 
@@ -173,17 +174,22 @@ export default function App() {
   const handleVolumeChange = (v) => {
     setVolume(v);
     bgmRef.current.volume = v / 100;   // applies to the menu music right away
+    playTest(v / 100);
   };
 
   const handleSfxChange = (v) => {
     setSfxVolume(v);
     sfxVolumeRef.current = v / 100;
     setSfxLevel(v / 100);             // chat replies and memory voices follow it too
+    playTest(v / 100);
   };
 
-  // heard when you let go of either slider, at the SFX level
-  const playTest = () => {
-    playVoice('/resources/voice/test_sfx.mp3', { volume: sfxVolumeRef.current });
+  // heard while dragging a slider; its loudness follows that slider (0 = silent)
+  const playTest = (level) => {
+    testRef.current ??= new Audio('/resources/voice/test_sfx.mp3');
+    const test = testRef.current;
+    test.volume = level;
+    if (test.paused) test.play().catch(() => {});   // don't restart it on every step
   };
 
   // Menu > Scale: resize the whole UI and remember the choice
@@ -486,7 +492,6 @@ export default function App() {
               label="SFX"
               value={sfxVolume}
               onChange={handleSfxChange}
-              onCommit={playTest}
             />
           }
           extraBarHidden={barHidden || view !== 'volume'}
@@ -495,7 +500,6 @@ export default function App() {
             <VolumeControl
               volume={volume}
               onChange={handleVolumeChange}
-              onCommit={playTest}
               onBack={() => goTo(backTarget.volume)}
             />
           ) : view === 'scale' ? (
