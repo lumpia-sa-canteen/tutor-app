@@ -108,7 +108,7 @@ Reply with ONLY JSON: {"correct": true or false}`,
       setResult(correct ? 'pass' : 'fail');
       if (correct) {
         const voice = tutor.voices?.[3];
-        if (voice) new Audio(voice).play().catch(() => {});
+        if (voice) Object.assign(new Audio(voice), { volume: getSfxLevel() }).play().catch(() => {});
         onPass();
       }
     } catch {
