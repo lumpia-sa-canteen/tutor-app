@@ -27,10 +27,10 @@ export function VolumeSlider({ label, value, onChange, onCommit }) {
   );
 }
 
-export default function VolumeControl({ volume, onChange, onBack }) {
+export default function VolumeControl({ volume, onChange, onCommit, onBack }) {
   return (
     <>
-      <VolumeSlider label="Volume" value={volume} onChange={onChange} />
+      <VolumeSlider label="Volume" value={volume} onChange={onChange} onCommit={onCommit} />
 
       <button className="menu__back" onClick={onBack} aria-label="Back">
         <svg viewBox="0 0 24 24" aria-hidden="true">
