@@ -10,7 +10,12 @@ const REPLY_SOUNDS = [
 const clips = REPLY_SOUNDS.map((src) => new Audio(src))
 let lastIndex = -1
 
-export function playReplySound(volume = 0.6) {
+// the SFX slider's level (0 to 1), kept here so sounds outside App can follow it
+let sfxLevel = 0.8
+export const setSfxLevel = (v) => { sfxLevel = v }
+export const getSfxLevel = () => sfxLevel
+
+export function playReplySound(volume = sfxLevel) {
   try {
     if (!clips.length) return
 
