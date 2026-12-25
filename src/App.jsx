@@ -179,6 +179,11 @@ export default function App() {
     sfxVolumeRef.current = v / 100;
   };
 
+  // heard when you let go of either slider, at the SFX level
+  const playTest = () => {
+    playVoice('/resources/voice/test_sfx.mp3', { volume: sfxVolumeRef.current });
+  };
+
   // Menu > Scale: resize the whole UI and remember the choice
   const handleScaleChange = (v) => {
     if (v !== uiScale) playVoice('/resources/voice/scale_sfx.mp3', { volume: sfxVolume / 100 });
@@ -479,7 +484,7 @@ export default function App() {
               label="SFX"
               value={sfxVolume}
               onChange={handleSfxChange}
-              onCommit={playClick}
+              onCommit={playTest}
             />
           }
           extraBarHidden={barHidden || view !== 'volume'}
@@ -488,6 +493,7 @@ export default function App() {
             <VolumeControl
               volume={volume}
               onChange={handleVolumeChange}
+              onCommit={playTest}
               onBack={() => goTo(backTarget.volume)}
             />
           ) : view === 'scale' ? (
