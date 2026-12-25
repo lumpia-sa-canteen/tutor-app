@@ -13,7 +13,7 @@ export default function IntroScreen({ audioRef, onStart, onDone }) {
     const audio = audioRef.current;
     const overlay = overlayRef.current;
     audio.currentTime = 0;
-    audio.volume = 1;
+    audio.volume = 0.8;
 
     try {
       await audio.play();            // resolves when the sound really starts
