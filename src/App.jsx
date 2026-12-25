@@ -17,6 +17,7 @@ import { menuItems } from './data/menuItems';
 import { loadSession, sessionExists } from './data/sessionApi';
 import { getTutor, rememberTutor, getSavedTutorId } from './data/tutors';
 import { playVoice } from './hooks/playVoice';
+import { setSfxLevel } from './components/ChatScreen/playSound';
 import { loadScale, saveScale } from './data/uiScale';
 import { authEnabled, onAuthChange } from './data/auth';              // NEW
 
@@ -177,6 +178,7 @@ export default function App() {
   const handleSfxChange = (v) => {
     setSfxVolume(v);
     sfxVolumeRef.current = v / 100;
+    setSfxLevel(v / 100);             // chat replies and memory voices follow it too
   };
 
   // heard when you let go of either slider, at the SFX level
