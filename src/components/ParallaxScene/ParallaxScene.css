@@ -55,7 +55,8 @@
   bottom: 8.8%;
   width: calc(var(--bar-w) + var(--bleed));
   height: calc(var(--bar-h) * 4 + var(--bar-gap) * 3);
-  transform: translate3d(calc(var(--mx) * 40px), calc(var(--my) * 24px), 0);
+  /* small sideways movement, so the button text never drifts to the screen edge */
+  transform: translate3d(calc(var(--mx) * 10px), calc(var(--my) * 24px), 0);
   will-change: transform;
 }
 
@@ -67,14 +68,6 @@
 .scene__bar {
   position: absolute;
   inset: 0;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-/* main bars slide out after a short delay, so the SFX bar leaves first */
-.scene__bar--out {
-  transform: translate3d(calc(110vw / var(--ui-scale, 1)), 0, 0);   /* off the right edge */
-  transition: transform 0.3s cubic-bezier(0.55, 0, 1, 0.45) 0.18s;
 }
 
 /* SFX bar takes the first slot, above Volume */
@@ -83,13 +76,57 @@
   height: var(--bar-h);
   z-index: 1;
   visibility: visible;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s, visibility 0s;
 }
 
-/* SFX bar slides out immediately, no delay */
 .scene__bar--extra.scene__bar--out {
   visibility: hidden;
-  transition: transform 0.3s cubic-bezier(0.55, 0, 1, 0.45), visibility 0s linear 0.3s;
+  transition: visibility 0s linear 0.35s;   /* stays visible while it slides away */
+}
+
+/* ---- buttons slide one by one. --i is each one's place in the queue ---- */
+.menu__item:nth-child(1) { --i: 0; }
+.menu__item:nth-child(2) { --i: 1; }
+.menu__item:nth-child(3) { --i: 2; }
+.menu__item:nth-child(4) { --i: 3; }
+.menu:has(.menu__item:nth-child(2):last-child) + .menu__back { --i: 2; }
+.menu:has(.menu__item:nth-child(3):last-child) + .menu__back { --i: 3; }
+.scene__bar--extra > .volume { --i: 0; }
+.scene__bar:not(.scene__bar--extra) > .volume { --i: 1; }
+.volume + .menu__back { --i: 2; }
+
+/* coming in from the left */
+.scene__bar .menu__item,
+.scene__bar .menu__back,
+.scene__bar .volume {
+  animation: slot-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 80ms) both;
+}
+
+/* leaving to the left */
+.scene__bar--out .menu__item,
+.scene__bar--out .menu__back,
+.scene__bar--out .volume {
+  animation: slot-out 0.35s cubic-bezier(0.55, 0, 0.6, 0.4) calc(var(--i, 0) * 80ms) both;
+  pointer-events: none;
+}
+
+/* `translate` is used so the hover effects (which use `transform`) keep working */
+@keyframes slot-in {
+  from { translate: calc(-1 * (var(--bar-w) + var(--bleed))) 0; }
+  to   { translate: 0 0; }
+}
+
+@keyframes slot-out {
+  from { translate: 0 0; }
+  to   { translate: calc(-1 * (var(--bar-w) + var(--bleed))) 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene__bar .menu__item,
+  .scene__bar .menu__back,
+  .scene__bar .volume {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
 }
 
 /* upright phones: picture on top, menu underneath */
