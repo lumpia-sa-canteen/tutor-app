@@ -2,9 +2,6 @@ import { useEffect, useRef } from 'react';
 import useParallax from '../../hooks/useParallax';
 import './ParallaxScene.css';
 
-// how long until the last button has left: 0.35s slide + 3 delays of 80ms (see the CSS)
-const SLIDE_OUT_MS = 600;
-
 export default function ParallaxScene({
   title = <>Oracle’s <span>Diary</span></>,
   background = null,        // the slideshow, drawn inside the parallax layer
@@ -22,11 +19,20 @@ export default function ParallaxScene({
     hiddenRef.current = onBarHidden;
   });
 
+  // swap only after every button has really finished sliding out (a timer can fire too early)
   useEffect(() => {
     if (!barHidden) return undefined;
-    const timer = setTimeout(() => hiddenRef.current?.(), SLIDE_OUT_MS);
-    return () => clearTimeout(timer);
-  }, [barHidden]);
+    let cancelled = false;
+    const slides = ref.current
+      .getAnimations({ subtree: true })
+      .filter((a) => a.animationName === 'slot-out');
+    Promise.allSettled(slides.map((a) => a.finished)).then(() => {
+      if (!cancelled) hiddenRef.current?.();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [barHidden, ref]);
 
   return (
     <main ref={ref} className="scene">
