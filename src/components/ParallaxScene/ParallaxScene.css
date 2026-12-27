@@ -1,62 +1,87 @@
 .scene {
   --mx: 0;
   --my: 0;
-  --bar-h: 11vh;
+  --side-w: 28.2%;                /* brown column */
+  --bar-w: max(19.9%, 220px);     /* menu buttons */
+  --bar-h: max(5.2vh, 40px);
+  --bar-gap: max(2.9vh, 10px);
+  --bleed: 60px;                  /* hidden overhang, so parallax never shows a gap on the left */
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: transparent;   /* lets the menu video show through */
+  background: #4c3f39;
 }
 
-/* moves opposite to the cursor (kept for the parallax effect) */
+/* the picture area, right of the brown column */
+.scene__stage {
+  position: absolute;
+  inset: 0 0 0 calc(var(--side-w) - 4.2%);   /* tucks under the column for the soft edge */
+  overflow: hidden;
+}
+
+/* moves opposite to the cursor (parallax) */
 .scene__bg {
   position: absolute;
-  inset: -40px;
+  inset: -40px -40px -40px -20px;
   transform: translate3d(calc(var(--mx) * -20px), calc(var(--my) * -14px), 0);
   will-change: transform;
 }
 
-/* soft shade at the bottom so the menu text stays readable over the video */
-.scene__bg::after {
-  content: '';
+.scene__title {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 55%, rgba(20, 28, 40, 0.55));
+  top: 4.5%;
+  left: 2.65%;
+  margin: 0;
+  z-index: 2;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(1.8rem, 3vw, 3.6rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transform: translate3d(calc(var(--mx) * 28px), calc(var(--my) * 16px), 0);
+  will-change: transform;
 }
 
-/* holds the white bar and the menu (follows the cursor) */
+.scene__title span {
+  color: #efab3c;
+}
+
+/* holds the menu bars (follows the cursor). Always four slots tall. */
 .scene__panel {
   position: absolute;
-  top: 76%;
-  left: 46.5%;
-  right: -80px;
+  left: calc(var(--bleed) * -1);
+  bottom: 8.8%;
+  width: calc(var(--bar-w) + var(--bleed));
+  height: calc(var(--bar-h) * 4 + var(--bar-gap) * 3);
   transform: translate3d(calc(var(--mx) * 40px), calc(var(--my) * 24px), 0);
   will-change: transform;
 }
 
-/* the white slanted bar */
+/* the sliders need more room than a button */
+.scene__panel:has(.scene__bar:not(.scene__bar--extra) > .volume) {
+  --bar-w: max(28%, 360px);
+}
+
 .scene__bar {
-  position: relative;
-  display: flex;
-  height: var(--bar-h);
-  background: #fff;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--bar-h) * 1.2) 100%);
+  position: absolute;
+  inset: 0;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-/* main bar slides out after a short delay, so the SFX bar leaves first */
+/* main bars slide out after a short delay, so the SFX bar leaves first */
 .scene__bar--out {
-  transform: translate3d(110%, 0, 0);
+  transform: translate3d(-110%, 0, 0);
   transition: transform 0.3s cubic-bezier(0.55, 0, 1, 0.45) 0.18s;
 }
 
+/* SFX bar takes the first slot, above Volume */
 .scene__bar--extra {
-  position: absolute;
-  left: calc(var(--bar-h) * 0.8);
-  right: 0;
-  bottom: calc(100% + 0.6rem);
+  bottom: auto;
+  height: var(--bar-h);
+  z-index: 1;
   visibility: visible;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s, visibility 0s;
 }
@@ -67,23 +92,16 @@
   transition: transform 0.3s cubic-bezier(0.55, 0, 1, 0.45), visibility 0s linear 0.3s;
 }
 
-@media (max-width: 640px) {
-  .scene { --bar-h: 8vh; }
-  .scene__panel { left: 20%; }
-}
-
-.scene__title {
-  position: absolute;
-  top: 6%;
-  left: 4%;
-  margin: 0;
-  z-index: 2;
-  color: #1c2430;
-  font: inherit;
-  font-size: clamp(1.4rem, 3.2vw, 3rem);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.6);
-  transform: translate3d(calc(var(--mx) * 28px), calc(var(--my) * 16px), 0);
-  will-change: transform;
+/* upright phones: picture on top, menu underneath */
+@media (orientation: portrait) {
+  .scene {
+    --bar-w: 80%;
+    --bar-h: max(5vh, 40px);
+    --bar-gap: 10px;
+  }
+  .scene { --theresa1-pos: 46% 50%; --theresa2-pos: 50% 0%; }   /* keeps faces in the middle */
+  .scene__stage { inset: 0 0 46% 0; }
+  .scene__title { top: 57%; left: 6%; }
+  .scene__panel { bottom: 4%; }
+  .scene__panel:has(.scene__bar:not(.scene__bar--extra) > .volume) { --bar-w: 94%; }
 }
