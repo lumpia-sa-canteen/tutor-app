@@ -94,6 +94,11 @@
 .scene__bar:not(.scene__bar--extra) > .volume { --i: 1; }
 .volume + .menu__back { --i: 2; }
 
+/* how far left is fully off screen. 100% = the element's own width; 80px is spare */
+.scene__bar .menu__item,
+.scene__bar .volume { --off: calc(-100% - 80px); }
+.scene__bar .menu__back { --off: calc(-100% - var(--bleed) - 2.65vw - 80px); }
+
 /* coming in from the left */
 .scene__bar .menu__item,
 .scene__bar .menu__back,
@@ -111,13 +116,13 @@
 
 /* `translate` is used so the hover effects (which use `transform`) keep working */
 @keyframes slot-in {
-  from { translate: calc(-1 * (var(--bar-w) + var(--bleed))) 0; }
+  from { translate: var(--off) 0; }
   to   { translate: 0 0; }
 }
 
 @keyframes slot-out {
   from { translate: 0 0; }
-  to   { translate: calc(-1 * (var(--bar-w) + var(--bleed))) 0; }
+  to   { translate: var(--off) 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
