@@ -51,17 +51,14 @@ const backTarget = {
 
 const CLICK_SFX_SRC = '/resources/sfx1.mp3';
 const MENU_BGM_SRC = '/resources/main_menu_bgm.mp3';   // put your menu music here
-const MENU_BG_OPACITY = 0.6;                       // 0 = invisible, 1 = fully visible
 const MENU_BG_IMAGES = [                           // put your pictures in /public/resources
-  '/resources/theresa1.jpg',
-  '/resources/theresa2.jpg',
-  '/resources/theresa3.jpg',
-  '/resources/theresa4.jpg',
-  '/resources/priestess1.jpg',
-  '/resources/priestess2.jpg',
-  '/resources/priestess3.jpg',
-
+  '/resources/theresa1.jpg',                       // main screen
+  '/resources/theresa2.jpg',                       // Start, Load and Menu screens
 ];
+const MENU_BG_POSITIONS = {                        // which part stays visible when cropped
+  '/resources/theresa1.jpg': 'var(--theresa1-pos, 24% 50%)',
+  '/resources/theresa2.jpg': 'var(--theresa2-pos, 30% 0%)',
+};
 const BGM_FADE_IN_MS = 2000;
 const EXIT_FADE_MS = 2500;   // black screen and music fade out together
 
@@ -480,9 +477,8 @@ export default function App() {
           background={
             <MenuSlideshow
               images={MENU_BG_IMAGES}
-              intervalMs={3000}
-              fadeMs={1000}
-              opacity={MENU_BG_OPACITY}
+              index={(nextView ?? view) === 'main' ? 0 : 1}   // changes as soon as a button is pressed
+              positions={MENU_BG_POSITIONS}
             />
           }
           barHidden={barHidden}
