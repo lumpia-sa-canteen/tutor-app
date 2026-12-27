@@ -1,23 +1,32 @@
+import { useEffect, useRef } from 'react';
 import useParallax from '../../hooks/useParallax';
 import './ParallaxScene.css';
+
+// how long until the last button has left: 0.35s slide + 3 delays of 80ms (see the CSS)
+const SLIDE_OUT_MS = 600;
 
 export default function ParallaxScene({
   title = <>Oracle’s <span>Diary</span></>,
   background = null,        // the slideshow, drawn inside the parallax layer
   barHidden = false,        // true slides the white bars off to the left
-  onBarHidden,              // called once the bar has fully slid out
+  onBarHidden,              // called once all buttons have slid out
   extraBar = null,          // optional second bar, shown in the first slot
   extraBarHidden = true,    // true keeps the second bar off screen
   children,
 }) {
   const ref = useParallax();
 
-  const handleBarTransitionEnd = (e) => {
-    // only the bar's own slide, and only when it just slid out
-    if (e.target === e.currentTarget && e.propertyName === 'transform' && barHidden) {
-      onBarHidden?.();
-    }
-  };
+  // always call the newest version of onBarHidden
+  const hiddenRef = useRef(onBarHidden);
+  useEffect(() => {
+    hiddenRef.current = onBarHidden;
+  });
+
+  useEffect(() => {
+    if (!barHidden) return undefined;
+    const timer = setTimeout(() => hiddenRef.current?.(), SLIDE_OUT_MS);
+    return () => clearTimeout(timer);
+  }, [barHidden]);
 
   return (
     <main ref={ref} className="scene">
@@ -38,7 +47,6 @@ export default function ParallaxScene({
 
         <div
           className={`scene__bar ${barHidden ? 'scene__bar--out' : ''}`}
-          onTransitionEnd={handleBarTransitionEnd}
         >
           {children}
         </div>
