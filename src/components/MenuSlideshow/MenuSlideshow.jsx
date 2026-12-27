@@ -1,40 +1,17 @@
-import { useEffect, useState } from 'react';
+import './MenuSlideshow.css';
 
-// cross-fades through the pictures: one change every `intervalMs`
-export default function MenuSlideshow({ images, intervalMs = 3000, fadeMs = 1000, opacity = 1 }) {
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (images.length < 2) return;
-    const id = setInterval(() => setIndex((i) => (i + 1) % images.length), intervalMs);
-    return () => clearInterval(id);
-  }, [images.length, intervalMs]);
-
+// shows one picture at a time. Raising `index` brings the next one in from the right,
+// lowering it plays the same move backwards.
+export default function MenuSlideshow({ images, index = 0, positions = {} }) {
   return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        pointerEvents: 'none',
-        opacity,
-      }}
-    >
+    <div className="slides" aria-hidden="true">
       {images.map((src, i) => (
-        <img
+        <div
           key={src}
-          src={src}
-          alt=""
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: i === index ? 1 : 0,
-            transition: `opacity ${fadeMs}ms ease-in-out`,
-          }}
-        />
+          className={`slides__item ${i === index ? 'is-active' : i < index ? 'is-before' : 'is-after'}`}
+        >
+          <img src={src} alt="" style={{ objectPosition: positions[src] }} />
+        </div>
       ))}
     </div>
   );
