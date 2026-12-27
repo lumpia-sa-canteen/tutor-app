@@ -2,11 +2,11 @@ import useParallax from '../../hooks/useParallax';
 import './ParallaxScene.css';
 
 export default function ParallaxScene({
-  title = 'Civilight-Eterna',
+  title = <>Oracle’s <span>Diary</span></>,
   background = null,        // the slideshow, drawn inside the parallax layer
-  barHidden = false,        // true slides the white bar off to the right
+  barHidden = false,        // true slides the white bars off to the left
   onBarHidden,              // called once the bar has fully slid out
-  extraBar = null,          // optional second bar stacked above the main one
+  extraBar = null,          // optional second bar, shown in the first slot
   extraBarHidden = true,    // true keeps the second bar off screen
   children,
 }) {
@@ -21,7 +21,9 @@ export default function ParallaxScene({
 
   return (
     <main ref={ref} className="scene">
-      <div className="scene__bg">{background}</div>
+      <div className="scene__stage">
+        <div className="scene__bg">{background}</div>
+      </div>
 
       <h1 className="scene__title">{title}</h1>
 
