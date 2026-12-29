@@ -1,89 +1,108 @@
 import { useEffect, useState } from 'react';
 import { tutors } from '../../data/tutors';
-import useParallax from '../../hooks/useParallax';
 import { playVoice } from '../../hooks/playVoice';
 import './TutorSelect.css';
 
-// how much of the character shows in the square card, compared with the small round icon
-// (smaller number = zoomed out, shows more of the body; bigger = closer to the face)
-const CARD_ZOOM = 0.55;
+// art and text for this screen only, matched to the ids in data/tutors.js
+const ART = {
+  eterna: {
+    left: '/resources/tutor_code.jpg',
+    right: '/resources/theresa2.jpg',
+    info: 'A gentle guide through code. She teaches programming, algorithms, databases, networking and more.',
+  },
+  math: {
+    left: '/resources/tutor_math.jpg',
+    right: '/resources/priestess1.jpg',
+    info: 'A calm mind for numbers. She walks you through algebra, geometry, calculus and statistics step by step.',
+  },
+};
 
-// one box holding the tutor cards side by side, with no gaps. Click a card: it lights up, the
-// background blurs and a confirm question appears under the box.
-// Yes -> onConfirm(tutor). No / Esc / click outside -> back to the cards.
+// First click on a character: the other one turns gray and the right picture slides in.
+// Second click on the same character: the confirm box opens.
+// Yes -> onConfirm(tutor). No / Esc -> back one step.
 export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
-  const rootRef = useParallax();                 // sets --mx and --my from the cursor or phone tilt
-  const [picked, setPicked] = useState(null);       // id of the clicked tutor, or null
+  // current = selected tutor id, previous = the one the new picture slides over
+  const [{ current, previous }, setPick] = useState({ current: null, previous: null });
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
-      if (picked) setPicked(null);
+      if (asking) setAsking(false);
       else onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [picked, onClose]);
+  }, [asking, onClose]);
 
-  const chosen = tutors.find((t) => t.id === picked) ?? null;
+  const select = (id) => {
+    if (id === current) {
+      setAsking(true);
+      return;
+    }
+    setPick({ current: id, previous: current });
+    playVoice('/resources/voice/tutor_select.mp3', { volume: voiceVolume });
+  };
+
+  const chosen = tutors.find((t) => t.id === current) ?? null;
+
+  const panel = (id, extra) => {
+    const t = tutors.find((x) => x.id === id);
+    return (
+      <div key={id} className={`tsel__panel tsel__panel--${id} ${extra}`}>
+        <img className="tsel__portrait" src={ART[id].right} alt="" draggable="false" />
+        <div className="tsel__wash" />
+        <div className="tsel__info">
+          <h3>{t.name}</h3>
+          <p className="tsel__subject">{t.subject}</p>
+          <p>{ART[id].info}</p>
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div
-      ref={rootRef}
-      className={`tutor-pick ${chosen ? 'tutor-pick--picked' : ''}`}
-    >
-      {/* the background: dims, and blurs once a card is clicked */}
-      <div
-        className="tutor-pick__backdrop"
-        onClick={() => (chosen ? setPicked(null) : onClose())}
-      />
+    <div className="tsel" role="dialog" aria-label="Choose your tutor">
+      {/* right side: blurred until a tutor is picked */}
+      <img className="tsel__idle" src={ART.eterna.right} alt="" />
+      {previous && panel(previous, '')}
+      {current && panel(current, 'tsel__panel--enter')}
 
-      <div className="tutor-pick__stage" role="dialog" aria-label="Choose your tutor">
-        <button type="button" className="tutor-pick__close" onClick={onClose} aria-label="Close">
-          ×
-        </button>
-
-        <h2 className="tutor-pick__title">Choose your tutor</h2>
-
-        {/* the box: the cards fill it completely, side by side */}
-        <div className="tutor-pick__box">
-          {tutors.map((t) => {
-            const state =
-              picked === t.id ? 'tutor-pick__card--on' : chosen ? 'tutor-pick__card--dim' : '';
-            // optional per-tutor crop: add  card: { zoom: 140, x: 50, y: 10 }  in tutors.js
-            const c = t.card ?? {
-              zoom: Math.round(t.face.zoom * CARD_ZOOM),
-              x: t.face.x,
-              y: t.face.y,
-            };
-            return (
-              <button
-                key={t.id}
-                type="button"
-                className={`tutor-pick__card ${state}`}
-                onClick={() => {
-                  setPicked(t.id);
-                  playVoice('/resources/voice/tutor_select.mp3', { volume: voiceVolume });
-                }}
-                aria-label={t.name}
-                aria-pressed={picked === t.id}
-                title={t.name}
-              >
-                {/* the art moves opposite to the cursor while the box tilts toward it */}
-                <span
-                  className="tutor-pick__art"
-                  style={{
-                    backgroundImage: `url(${t.image})`,
-                    backgroundSize: `${c.zoom}% auto`,
-                    backgroundPosition: `${c.x}% ${c.y}%`,
-                  }}
-                />
-              </button>
-            );
-          })}
+      {/* left side: the two characters blended into one picture */}
+      <div className="tsel__left">
+        <div className="tsel__canvas">
+          {tutors.map((t) => (
+            <img
+              key={t.id}
+              className={`tsel__char tsel__char--${t.id} ${current && current !== t.id ? 'is-gray' : ''}`}
+              src={ART[t.id].left}
+              alt=""
+              draggable="false"
+            />
+          ))}
+          {/* invisible click areas, split along a slanted line */}
+          {tutors.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`tsel__hit tsel__hit--${t.id}`}
+              onClick={() => select(t.id)}
+              aria-label={`${t.name}, ${t.subject}`}
+              aria-pressed={current === t.id}
+            />
+          ))}
         </div>
+      </div>
 
-        {chosen && (
+      <h2 className="tsel__title">
+        Choose your <span>tutor</span>
+      </h2>
+      <button type="button" className="tsel__close" onClick={onClose} aria-label="Close">
+        ×
+      </button>
+
+      {asking && chosen && (
+        <div className="tsel__modal" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
           <div className="tutor-pick__confirm">
             <p className="tutor-pick__name">
               {chosen.name} · {chosen.subject}
@@ -97,13 +116,13 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
               >
                 Yes
               </button>
-              <button type="button" className="tutor-pick__btn" onClick={() => setPicked(null)}>
+              <button type="button" className="tutor-pick__btn" onClick={() => setAsking(false)}>
                 No
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
