@@ -248,6 +248,13 @@
   outline-offset: 3px;
 }
 
-/* while the panels flip away, hide the tutor screen so the menu shows behind them */
-.tsel--reveal { background: transparent; }
-.tsel--reveal > :not(.tflip) { visibility: hidden; }
+/* ---------- back button: the whole screen slides out to the right ---------- */
+.tsel--leaving {
+  animation: tsel-out 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+  pointer-events: none;
+}
+
+@keyframes tsel-out {
+  from { transform: translateX(0); }
+  to   { transform: translateX(100%); }
+}
