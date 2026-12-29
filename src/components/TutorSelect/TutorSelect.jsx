@@ -19,6 +19,11 @@ const ART = {
   },
 };
 
+// back button transition: square tiles that flip in diagonal order
+const COLS = 12;
+const ROWS = 7;
+const STEP_MS = 35; // delay between one diagonal and the next
+
 // First click on a character: the other one turns gray and the right picture slides in.
 // Second click on the same character: the confirm box opens.
 // Yes -> onConfirm(tutor). No / Esc -> back one step.
@@ -27,16 +32,19 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
   const [{ current, previous }, setPick] = useState({ current: null, previous: null });
   const [asking, setAsking] = useState(false);
   const rootRef = useParallax(); // sets --mx and --my from the cursor or phone tilt
+  // null = normal, 'cover' = tiles flip in, 'reveal' = tiles flip away to show the menu
+  const [leaving, setLeaving] = useState(null);
+  const leave = () => setLeaving((l) => l ?? 'cover');
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       if (asking) setAsking(false);
-      else onClose();
+      else setLeaving((l) => l ?? 'cover');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [asking, onClose]);
+  }, [asking]);
 
   const select = (id) => {
     if (id === current) {
@@ -64,8 +72,19 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
     );
   };
 
+  // runs when the last tile (bottom right) has finished flipping
+  const onTilesDone = () => {
+    if (leaving === 'cover') setLeaving('reveal');
+    else onClose();
+  };
+
   return (
-    <div ref={rootRef} className="tsel" role="dialog" aria-label="Choose your tutor">
+    <div
+      ref={rootRef}
+      className={`tsel ${leaving === 'reveal' ? 'tsel--reveal' : ''}`}
+      role="dialog"
+      aria-label="Choose your tutor"
+    >
       {/* right side: blurred until a tutor is picked */}
       <img className="tsel__idle" src={ART.eterna.right} alt="" />
       {previous && panel(previous, '')}
@@ -100,8 +119,9 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
       <h2 className="tsel__title">
         Choose your <span>tutor</span>
       </h2>
+
       {/* same back button as the main menu */}
-      <button type="button" className="menu__back" onClick={onClose} aria-label="Back">
+      <button type="button" className="menu__back" onClick={leave} aria-label="Back">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <polyline points="9 5 16 12 9 19" />
         </svg>
@@ -127,6 +147,18 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {leaving && (
+        <div className={`tsel__tiles tsel__tiles--${leaving}`} aria-hidden="true">
+          {Array.from({ length: COLS * ROWS }, (_, i) => (
+            <span
+              key={i}
+              style={{ animationDelay: `${((i % COLS) + Math.floor(i / COLS)) * STEP_MS}ms` }}
+              onAnimationEnd={i === COLS * ROWS - 1 ? onTilesDone : undefined}
+            />
+          ))}
         </div>
       )}
     </div>
