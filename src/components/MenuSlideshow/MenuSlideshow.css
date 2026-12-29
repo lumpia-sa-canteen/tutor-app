@@ -1,17 +1,23 @@
 .slides {
+  --from: 100%;   /* where a new picture comes from */
+  --to: -100%;    /* where the old picture goes */
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.slides--back {
+  --from: -100%;
+  --to: 100%;
 }
 
 /* the soft edge against the brown column moves with its picture */
 .slides__item {
   position: absolute;
   inset: 0;
+  opacity: 0;
   -webkit-mask-image: linear-gradient(to right, transparent 20px, #000 calc(20px + 9%));
   mask-image: linear-gradient(to right, transparent 20px, #000 calc(20px + 9%));
-  /* leaving: quick, like the menu bars */
-  transition: transform 0.35s cubic-bezier(0.55, 0, 1, 0.45), opacity 0.35s ease-in;
 }
 
 .slides__item img {
@@ -20,12 +26,27 @@
   object-fit: cover;
 }
 
-.slides__item.is-before { transform: translateX(-100%); opacity: 0; }
-.slides__item.is-after  { transform: translateX(100%);  opacity: 0; }
+.slides__item.is-still,
+.slides__item.is-entering { opacity: 1; }
 
 /* arriving: waits for the old picture to clear, then eases in */
-.slides__item.is-active {
-  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s, opacity 0.8s ease-out 0.3s;
+.slides__item.is-entering {
+  animation: picture-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+/* leaving: quick, like the menu bars */
+.slides__item.is-leaving {
+  animation: picture-out 0.35s cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+
+@keyframes picture-in {
+  from { translate: var(--from) 0; opacity: 0; }
+  to   { translate: 0 0;           opacity: 1; }
+}
+
+@keyframes picture-out {
+  from { translate: 0 0;         opacity: 1; }
+  to   { translate: var(--to) 0; opacity: 0; }
 }
 
 @media (orientation: portrait) {
@@ -36,6 +57,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slides__item.is-before,
-  .slides__item.is-after { transform: none; }
+  .slides,
+  .slides--back {
+    --from: 0%;
+    --to: 0%;
+  }
 }
