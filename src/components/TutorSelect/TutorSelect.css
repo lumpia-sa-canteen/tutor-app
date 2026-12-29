@@ -6,6 +6,8 @@
   container-type: size;         /* lets the art scale with the screen (cqh) */
   background: #000;
   color: #fff;
+  --mx: 0;
+  --my: 0;
   animation: tsel-fade 0.9s ease both;     /* fade in after pressing New Session */
 }
 
@@ -96,7 +98,10 @@
   left: 50%;
   width: max(100cqw, 95.7cqh);
   aspect-ratio: 840 / 878;
-  transform: translate(-50%, -50%);
+  transform:
+    translate(-50%, -50%)
+    translate3d(calc(var(--mx) * -14px), calc(var(--my) * -10px), 0)
+    scale(1.07);               /* extra size so no edge shows while moving */
 }
 
 .tsel__char {
@@ -132,11 +137,12 @@
 
 .tsel__title {
   position: absolute;
-  left: 1.4%;
+  left: max(2.65%, 36px);       /* room for the parallax movement */
   bottom: 2%;
   margin: 0;
-  font-family: Roboto, system-ui, sans-serif;
-  font-weight: 400;
+  font-family: inherit;          /* same font as Oracle's Diary */
+  font-weight: 600;
+  letter-spacing: 0.04em;
   font-size: clamp(1.2rem, 5.6cqh, 3.4rem);
   text-shadow: 0 0 0.3em rgba(0, 0, 0, 0.9), 0 0.05em 0.1em #000;
   pointer-events: none;
@@ -144,19 +150,25 @@
 
 .tsel__title span { color: #f2b134; }
 
-.tsel__close {
+/* main menu back button, moved to the bottom right */
+.tsel .menu__back {
+  --bar-h: max(5.2vh, 40px);
   position: absolute;
-  top: 0.6rem;
-  right: 0.8rem;
-  width: 2.4rem;
-  height: 2.4rem;
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 1.5rem;
-  cursor: pointer;
+  right: 2.65%;
+  bottom: 4%;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.45);     /* keeps it visible over the white art */
 }
+
+.tsel .menu__back:hover,
+.tsel .menu__back:focus-visible {
+  background: #fff;
+}
+
+/* ---------- parallax: each layer moves by a different amount ---------- */
+.tsel__portrait { translate: calc(var(--mx) * -16px) calc(var(--my) * -10px); }
+.tsel__info     { translate: calc(var(--mx) * 12px) calc(var(--my) * 8px); }
+.tsel__title    { translate: calc(var(--mx) * 28px) calc(var(--my) * 16px); }
 
 /* ---------- confirm box (same look as before) ---------- */
 .tsel__modal {
