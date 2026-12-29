@@ -1,145 +1,178 @@
-.tutor-pick {
-  --mx: 0;
-  --my: 0;
-  --card: clamp(8rem, 20vw, 14rem);      /* size of each square card (the box fits them exactly) */
-
+.tsel {
   position: fixed;
   inset: 0;
-  z-index: 9000;                     /* above the menu, below the black fade curtain (9500) */
-  display: grid;
-  place-items: center;
-  color: rgba(255, 255, 255, 0.92);
+  z-index: 9000;                /* above the menu, below the black curtain (9500) */
+  overflow: hidden;
+  container-type: size;         /* lets the art scale with the screen (cqh) */
+  background: #000;
+  color: #fff;
+  animation: tsel-fade 0.9s ease both;     /* fade in after pressing New Session */
 }
 
-/* ---------- background: dim at first, blurred once a card is clicked ---------- */
-.tutor-pick__backdrop {
+@keyframes tsel-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------- right side ---------- */
+.tsel__idle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 62%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px);
+  transform: scale(1.1);
+}
+
+.tsel__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 62%;
+  overflow: hidden;
+  background: #eee;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%);
+  mask-image: linear-gradient(90deg, transparent, #000 18%);
+}
+
+.tsel__panel--enter {
+  animation: tsel-slide 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tsel-slide {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+.tsel__portrait {
+  position: absolute;
+  max-width: none;
+}
+
+.tsel__panel--eterna .tsel__portrait { height: 137%; top: -11%; right: -99cqh; }
+.tsel__panel--math .tsel__portrait   { height: 112%; top: -4%;  right: -56cqh; }
+
+/* light fade so the black text stays readable */
+.tsel__wash {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(0);
-  backdrop-filter: blur(0);
-  transition: background 0.5s ease, backdrop-filter 0.5s ease, -webkit-backdrop-filter 0.5s ease;
+  background: linear-gradient(90deg, rgba(255,255,255,0.92) 15%, rgba(255,255,255,0.75) 35%, transparent 62%);
 }
 
-.tutor-pick--picked .tutor-pick__backdrop {
-  background: rgba(0, 0, 0, 0.65);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
-/* ---------- stage: title, box and confirm question ---------- */
-.tutor-pick__stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.1rem;
-  animation: tutor-pick-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes tutor-pick-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.97); }
-  to   { opacity: 1; transform: none; }
-}
-
-.tutor-pick__title {
-  margin: 0;
-  font: inherit;
-  font-size: clamp(0.9rem, 1.4vw, 1.15rem);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.tutor-pick__close {
+.tsel__info {
   position: absolute;
-  top: -0.3rem;
-  right: -0.2rem;
-  padding: 0.2rem 0.5rem;
-  background: none;
-  border: 0;
-  color: inherit;
-  font-size: 1.6rem;
-  line-height: 1;
-  opacity: 0.6;
-  cursor: pointer;
-  transition: opacity 0.2s;
+  top: 14%;
+  left: 18%;
+  width: 34%;
+  color: #111;
+  font-size: clamp(0.85rem, 4cqh, 2.6rem);
+  line-height: 1.2;
 }
 
-.tutor-pick__close:hover {
-  opacity: 1;
-}
+.tsel__info h3 { margin: 0; font-size: 1.5em; font-weight: 600; }
+.tsel__info p  { margin: 0.4em 0 0; }
+.tsel__info .tsel__subject { margin: 0; opacity: 0.6; }
 
-/* ---------- the box: exactly as big as the cards inside it, transparent inside ---------- */
-.tutor-pick__box {
-  display: flex;                      /* cards side by side, no gap */
-  overflow: hidden;                   /* nothing sticks out of the box */
-  background: transparent;            /* see-through: the blurred menu shows behind the characters */
-  border: 1px solid rgba(255, 255, 255, 0.28);   /* thin outline around the WHOLE box only */
-  /* parallax: ONLY the box moves and tilts with the cursor */
-  transform:
-    perspective(900px)
-    translate3d(calc(var(--mx) * 6px), calc(var(--my) * 4px), 0)
-    rotateY(calc(var(--mx) * 5deg))
-    rotateX(calc(var(--my) * -5deg));
-  transition: transform 0.4s ease-out, box-shadow 0.4s;
-  will-change: transform;
-}
-
-/* once a card is clicked the box stops moving and settles flat */
-.tutor-pick--picked .tutor-pick__box {
-  transform: none;
-  box-shadow: 0 0 2.4rem rgba(255, 255, 255, 0.25);
-}
-
-/* ---------- the cards: no borders, no gaps, transparent ---------- */
-.tutor-pick__card {
-  position: relative;
-  flex: none;
-  width: var(--card);
-  aspect-ratio: 1;
-  padding: 0;
+/* ---------- left side ---------- */
+.tsel__left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
   overflow: hidden;
+  container-type: size;
+  -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent);
+  mask-image: linear-gradient(90deg, #000 84%, transparent);
+}
+
+/* keeps the same framing on every screen shape (840 x 878, like the mockup) */
+.tsel__canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 95.7cqh);
+  aspect-ratio: 840 / 878;
+  transform: translate(-50%, -50%);
+}
+
+.tsel__char {
+  position: absolute;
+  max-width: none;
+  transition: filter 0.6s ease;
+}
+
+.tsel__char--eterna { width: 305%; left: -84%; top: -13%; }
+
+.tsel__char--math {
+  width: 219%;
+  left: -48%;
+  top: 26%;
+  -webkit-mask-image: linear-gradient(transparent 8%, #000 36%);
+  mask-image: linear-gradient(transparent 8%, #000 36%);
+}
+
+.tsel__char.is-gray { filter: grayscale(1) brightness(0.45); }
+
+.tsel__hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 0;
   cursor: pointer;
 }
 
-.tutor-pick__card:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -4px;               /* drawn inside the card so the box stays clean */
-}
+.tsel__hit--eterna { clip-path: polygon(0 0, 100% 0, 100% 44%, 0 62%); }
+.tsel__hit--math   { clip-path: polygon(0 62%, 100% 44%, 100% 100%, 0 100%); }
+.tsel__hit:focus-visible { background: rgba(255, 255, 255, 0.12); outline: none; }
 
-/* the character art: it does NOT follow the cursor, it only grows a little on hover */
-.tutor-pick__art {
+.tsel__title {
   position: absolute;
-  inset: -9%;                         /* same framing as before */
-  background-repeat: no-repeat;
-  transform: scale(1);
-  transition: transform 0.35s ease-out, filter 0.35s;
-}
-
-.tutor-pick__card:hover .tutor-pick__art {
-  transform: scale(1.06);
-}
-
-/* the clicked card lights up: a soft glow along its inside edge */
-.tutor-pick__card--on::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 0 3px #fff, inset 0 0 2.4rem rgba(255, 255, 255, 0.45);
+  left: 1.4%;
+  bottom: 2%;
+  margin: 0;
+  font-family: Roboto, system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(1.2rem, 5.6cqh, 3.4rem);
+  text-shadow: 0 0 0.3em rgba(0, 0, 0, 0.9), 0 0.05em 0.1em #000;
   pointer-events: none;
 }
 
-/* the other card fades back */
-.tutor-pick__card--dim .tutor-pick__art {
-  filter: grayscale(1) brightness(0.45);
+.tsel__title span { color: #f2b134; }
+
+.tsel__close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.5rem;
+  cursor: pointer;
 }
 
-/* ---------- confirm question (under the box) ---------- */
+/* ---------- confirm box (same look as before) ---------- */
+.tsel__modal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: tsel-fade 0.3s ease both;
+}
+
+/* ---------- confirm question ---------- */
 .tutor-pick__confirm {
-  align-self: stretch;                /* as wide as the box */
+  width: min(90%, 30rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -150,7 +183,7 @@
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   text-align: center;
-  animation: tutor-pick-in 0.35s ease both;
+  animation: tsel-fade 0.35s ease both;
 }
 
 .tutor-pick__name {
@@ -201,15 +234,4 @@
 .tutor-pick__btn:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
-}
-
-/* narrow screens: smaller cards and the tilt is switched off */
-@media (max-width: 700px) {
-  .tutor-pick {
-    --card: min(40vw, 10rem);
-  }
-
-  .tutor-pick__box {
-    transform: none;
-  }
 }
