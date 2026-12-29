@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { tutors } from '../../data/tutors';
 import useParallax from '../../hooks/useParallax';
 import { playVoice } from '../../hooks/playVoice';
+import TileFlip from '../TileFlip/TileFlip';
 import '../MainMenu/MainMenu.css';
 import './TutorSelect.css';
 
@@ -18,11 +19,6 @@ const ART = {
     info: 'A calm mind for numbers. She walks you through algebra, geometry, calculus and statistics step by step.',
   },
 };
-
-// back button transition: square tiles that flip in diagonal order
-const COLS = 12;
-const ROWS = 7;
-const STEP_MS = 35; // delay between one diagonal and the next
 
 // First click on a character: the other one turns gray and the right picture slides in.
 // Second click on the same character: the confirm box opens.
@@ -150,16 +146,12 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
         </div>
       )}
 
-      {leaving && (
-        <div className={`tsel__tiles tsel__tiles--${leaving}`} aria-hidden="true">
-          {Array.from({ length: COLS * ROWS }, (_, i) => (
-            <span
-              key={i}
-              style={{ animationDelay: `${((i % COLS) + Math.floor(i / COLS)) * STEP_MS}ms` }}
-              onAnimationEnd={i === COLS * ROWS - 1 ? onTilesDone : undefined}
-            />
-          ))}
-        </div>
+                 {leaving && (
+        <TileFlip
+          phase={leaving}
+          image={current === 'math' ? '/resources/priestess3.jpg' : '/resources/theresa1.jpg'}
+          onDone={onTilesDone}
+        />
       )}
     </div>
   );
