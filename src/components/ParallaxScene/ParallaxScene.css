@@ -141,7 +141,12 @@
     --bar-h: max(5vh, 40px);
     --bar-gap: 10px;
   }
-  .scene { --theresa1-pos: 46% 50%; --theresa2-pos: 50% 0%; }   /* keeps faces in the middle */
+  .scene {   /* keeps faces in the middle */
+    --theresa1-pos: 46% 50%;
+    --theresa2-pos: 50% 0%;
+    --priestess1-pos: 72% 0%;
+    --priestess3-pos: 34% 0%;
+  }
   .scene__stage { inset: 0 0 46% 0; }
   .scene__title { top: 57%; left: 6%; }
   .scene__panel { bottom: 4%; }
