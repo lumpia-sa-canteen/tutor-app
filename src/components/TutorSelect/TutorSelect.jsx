@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { tutors } from '../../data/tutors';
 import useParallax from '../../hooks/useParallax';
 import { playVoice } from '../../hooks/playVoice';
-import TileFlip from '../TileFlip/TileFlip';
 import '../MainMenu/MainMenu.css';
 import './TutorSelect.css';
 
@@ -28,15 +27,13 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
   const [{ current, previous }, setPick] = useState({ current: null, previous: null });
   const [asking, setAsking] = useState(false);
   const rootRef = useParallax(); // sets --mx and --my from the cursor or phone tilt
-  // null = normal, 'cover' = tiles flip in, 'reveal' = tiles flip away to show the menu
-  const [leaving, setLeaving] = useState(null);
-  const leave = () => setLeaving((l) => l ?? 'cover');
+  const [leaving, setLeaving] = useState(false); // true while the screen slides out
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       if (asking) setAsking(false);
-      else setLeaving((l) => l ?? 'cover');
+      else setLeaving(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -68,16 +65,12 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
     );
   };
 
-  // runs when the last tile (bottom right) has finished flipping
-  const onTilesDone = () => {
-    if (leaving === 'cover') setLeaving('reveal');
-    else onClose();
-  };
-
   return (
     <div
       ref={rootRef}
-      className={`tsel ${leaving === 'reveal' ? 'tsel--reveal' : ''}`}
+      className={`tsel ${leaving ? 'tsel--leaving' : ''}`}
+      // close only after the slide has finished (ignores animations from inside)
+      onAnimationEnd={(e) => e.target === e.currentTarget && leaving && onClose()}
       role="dialog"
       aria-label="Choose your tutor"
     >
@@ -117,7 +110,7 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
       </h2>
 
       {/* same back button as the main menu */}
-      <button type="button" className="menu__back" onClick={leave} aria-label="Back">
+      <button type="button" className="menu__back" onClick={() => setLeaving(true)} aria-label="Back">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <polyline points="9 5 16 12 9 19" />
         </svg>
@@ -144,14 +137,6 @@ export default function TutorSelect({ voiceVolume = 0.8, onConfirm, onClose }) {
             </div>
           </div>
         </div>
-      )}
-
-                 {leaving && (
-        <TileFlip
-          phase={leaving}
-          image={current === 'math' ? '/resources/priestess3.jpg' : '/resources/theresa1.jpg'}
-          onDone={onTilesDone}
-        />
       )}
     </div>
   );
