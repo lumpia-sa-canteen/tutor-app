@@ -485,7 +485,7 @@ export default function App() {
       {/* menu music. Stays mounted so the ref works. */}
       <audio ref={bgmRef} src={MENU_BGM_SRC} preload="auto" loop />
 
-      <audio ref={sessionBgmRef} src="/resources/session_screen_bgm1.mp3" preload="auto" loop />
+      <audio ref={sessionBgmRef} src="/resources/bgm1.mp3" preload="auto" loop />
 
       {screen === 'menu' && (
         <ParallaxScene
