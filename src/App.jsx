@@ -19,6 +19,13 @@ import { getTutor, rememberTutor, getSavedTutorId } from './data/tutors';
 import { playVoice } from './hooks/playVoice';
 import { setSfxLevel } from './components/ChatScreen/playSound';
 import { loadScale, saveScale } from './data/uiScale';
+import {
+  MENU_BG_IMAGES,
+  MENU_BG_POSITIONS,
+  pickRandomPicture,
+  pickVisitPicture,
+  rememberVisitPicture,
+} from './data/menuPictures';
 import { authEnabled, onAuthChange } from './data/auth';              // NEW
 
 // each key is the id of a main menu item, the list is what its bar shows
@@ -47,18 +54,13 @@ const backTarget = {
   scale: 'menu',
 };
 
+// how deep each screen is, so going back slides the picture the other way
+const viewDepth = { main: 0, start: 1, load: 1, menu: 1, volume: 2, scale: 2 };
+
 // (the session screen's dialogue now comes from the chosen tutor, see data/tutors.js)
 
 const CLICK_SFX_SRC = '/resources/sfx1.mp3';
 const MENU_BGM_SRC = '/resources/main_menu_bgm.mp3';   // put your menu music here
-const MENU_BG_IMAGES = [                           // put your pictures in /public/resources
-  '/resources/theresa1.jpg',                       // main screen
-  '/resources/theresa2.jpg',                       // Start, Load and Menu screens
-];
-const MENU_BG_POSITIONS = {                        // which part stays visible when cropped
-  '/resources/theresa1.jpg': 'var(--theresa1-pos, 24% 50%)',
-  '/resources/theresa2.jpg': 'var(--theresa2-pos, 30% 0%)',
-};
 const BGM_FADE_IN_MS = 2000;
 const EXIT_FADE_MS = 2500;   // black screen and music fade out together
 
@@ -111,7 +113,7 @@ export default function App() {
   const [curtainMs, setCurtainMs] = useState(MENU_FADE_OUT_MS);   // fade length of the curtain
   const [shutter, setShutter] = useState(false);     // top and bottom panels closing
   const [exiting, setExiting] = useState(false);
-  const [volume, setVolume] = useState(45);          // music, 0 to 100
+  const [volume, setVolume] = useState(15);          // music, 0 to 100
   const [sfxVolume, setSfxVolume] = useState(80);    // button sounds and voices, 0 to 100
   const [uiScale, setUiScale] = useState(loadScale); // size of the whole UI in percent, remembered on the device
   const [codename, setCodename] = useState('');      // the active session's codename
@@ -129,7 +131,12 @@ export default function App() {
   const bgmRef = useRef(null);                       // menu music (audio element)
   const sessionBgmRef = useRef(null);                // session, chat and deep dive music
 
+  const [homePicture] = useState(pickVisitPicture);          // main screen picture for this visit
+  const [buttonPicture, setButtonPicture] = useState(homePicture);   // picture on the other screens
+
   const items = subMenus[view] ?? menuItems;
+  const shownPicture = (nextView ?? view) === 'main' ? homePicture : buttonPicture;
+  const goingBack = nextView !== null && viewDepth[nextView] < viewDepth[view];
   const tutor = getTutor(tutorId);
 
   // plays the button sound; a new Audio each time so fast clicks can overlap
@@ -138,6 +145,11 @@ export default function App() {
     click.volume = sfxVolumeRef.current;
     click.play().catch(() => {});
   }, []);
+
+  // so the next visit opens with the other character
+  useEffect(() => {
+    rememberVisitPicture(homePicture);
+  }, [homePicture]);
 
   // one listener for the whole page: any <button> click plays the sound
   useEffect(() => {
@@ -164,6 +176,10 @@ export default function App() {
   // slide the bar out, then show the other screen
   const goTo = (target) => {
     if (barHidden) return;           // ignore clicks while the bar is sliding
+    // every button press brings a new random picture (the main screen keeps this visit's one)
+    if (target !== 'main') {
+      setButtonPicture(pickRandomPicture([shownPicture, homePicture]));
+    }
     setNextView(target);
     setBarHidden(true);
   };
@@ -469,7 +485,7 @@ export default function App() {
       {/* menu music. Stays mounted so the ref works. */}
       <audio ref={bgmRef} src={MENU_BGM_SRC} preload="auto" loop />
 
-      <audio ref={sessionBgmRef} src="/resources/bgm1.mp3" preload="auto" loop />
+      <audio ref={sessionBgmRef} src="/resources/session_screen_bgm1.mp3" preload="auto" loop />
 
       {screen === 'menu' && (
         <ParallaxScene
@@ -477,7 +493,8 @@ export default function App() {
           background={
             <MenuSlideshow
               images={MENU_BG_IMAGES}
-              index={(nextView ?? view) === 'main' ? 0 : 1}   // changes as soon as a button is pressed
+              src={shownPicture}
+              back={goingBack}
               positions={MENU_BG_POSITIONS}
             />
           }
