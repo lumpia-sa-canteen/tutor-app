@@ -480,3 +480,14 @@
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
+
+/* the menu's invisible box must not catch taps meant for what is behind it:
+   only the burger and the open bars can be tapped */
+.session__menu {
+  pointer-events: none;
+}
+
+.session__burger,
+.session__menu--open .session__bar {
+  pointer-events: auto;
+}
