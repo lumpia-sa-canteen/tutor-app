@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kindOf } from '../ChatScreen/LessonKind';
 import { getSfxLevel } from '../ChatScreen/playSound';
+import { loadShowHints } from '../../data/hints';
 
 async function askJson(prompt, tutor, codename) {
   for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest']) {
@@ -161,7 +162,7 @@ Reply with ONLY JSON: {"correct": true or false}`,
           </button>
           <p role="status">
             {result === 'pass' && 'Memory restored!'}
-            {result === 'fail' && `Not yet. Hint: ${quiz.hint}`}
+                        {result === 'fail' && (loadShowHints() ? `Not yet. Hint: ${quiz.hint}` : 'Not yet. Try again.')}
             {result === 'error' && 'Could not check. Please try again.'}
           </p>
         </>
