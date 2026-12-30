@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import useParallax from '../../hooks/useParallax';
 import { kindOf } from '../ChatScreen/LessonKind';
+import { loadShowHints } from '../../data/hints';
 import './TryItOverlay.css';
 
 const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
@@ -117,7 +118,7 @@ Reply with ONLY JSON: {"correct": true or false, "hint": "one short hint that do
           {result && !result.error && (
             <span className={result.correct ? 'tryit__ok' : 'tryit__no'}>
               {result.correct ? 'You are correct!' : 'Sadly, you are incorrect.'}
-              {!result.correct && result.hint && <small> Hint: {result.hint}</small>}
+              {!result.correct && result.hint && loadShowHints() && <small> Hint: {result.hint}</small>}
             </span>
           )}
         </div>
