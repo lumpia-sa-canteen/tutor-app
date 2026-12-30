@@ -7,6 +7,7 @@ import IntroScreen from './components/IntroScreen/IntroScreen';
 import SessionScreen from './components/SessionScreen/SessionScreen';
 import ChatScreen from './components/ChatScreen/ChatScreen';
 import LoadPrompt from './components/LoadPrompt/LoadPrompt';
+import HintsPrompt from './components/HintsPrompt/HintsPrompt';
 import TutorSelect from './components/TutorSelect/TutorSelect';
 import Shutters from './components/Shutters/Shutters';
 import MenuSlideshow from './components/MenuSlideshow/MenuSlideshow';
@@ -118,7 +119,8 @@ export default function App() {
   const [uiScale, setUiScale] = useState(loadScale); // size of the whole UI in percent, remembered on the device
   const [codename, setCodename] = useState('');      // the active session's codename
   const [tutorId, setTutorId] = useState(getTutor().id);   // the chosen tutor
-  const [tutorPick, setTutorPick] = useState(false);       // the "choose your tutor" box
+  const [tutorPick, setTutorPick] = useState(false); 
+    const [hintsPrompt, setHintsPrompt] = useState(false); // "Show Hints?" box on the main menu      // the "choose your tutor" box
   const [loadPrompt, setLoadPrompt] = useState(false);   // "enter codename" box on the main menu
   const [divePrompt, setDivePrompt] = useState(false);   // Deep Dive "enter codename" box on the main menu
   // key restarts the chat screen; messages is a loaded history (null = brand new chat);
@@ -446,6 +448,10 @@ export default function App() {
       goTo(id);
       return;
     }
+        if (id === 'show-hints') {
+      setHintsPrompt(true);
+      return;
+    }
     console.log('Selected:', id);
   };
 
@@ -530,6 +536,9 @@ export default function App() {
           )}
         </ParallaxScene>
       )}
+
+            {/* main menu: "Show Hints?" box */}
+      {screen === 'menu' && hintsPrompt && <HintsPrompt onClose={() => setHintsPrompt(false)} />}
 
       {/* main menu: "enter your codename" box for Load Session */}
       {screen === 'menu' && loadPrompt && (
