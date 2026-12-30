@@ -3,7 +3,7 @@
 import { get, ref, serverTimestamp, update } from 'firebase/database'
 import { db } from './firebase'
 import { checkCodename } from './codename'
-import { rememberTutorLocally } from './tutors'
+import { rememberTutorLocally, tutors } from './tutors'
 
 const TIMEOUT_MS = 10000
 const MAX_MESSAGES = 1000
@@ -29,6 +29,13 @@ const clean = (list) =>
     .filter(Boolean)
     .map((m, i) => ({ id: Number.isFinite(m.id) ? m.id : i, role: m.role, text: String(m.text ?? '') }))
 
+// which tutor a saved session belongs to. If the database has no tutorId, the first message
+// tells us: every chat starts with that tutor's own greeting, which is saved with the messages
+function tutorOf(data, messages, codename) {
+  if (tutors.some((t) => t.id === data?.tutorId)) return data.tutorId
+  return tutors.find((t) => t.greeting(codename) === messages[0]?.text)?.id
+}
+
 // returns { ok: true, messages, tutorHistory } | { ok: false, notFound: true } | { ok: false, offline: true }
 export async function loadSession(codename) {
   if (!db) return { ok: false, offline: true }
@@ -40,12 +47,23 @@ export async function loadSession(codename) {
 
     const data = snap.val()
 
-    // the tutor this session was started with (saved in the database, so any device gets it)
-    if (typeof data?.tutorId === 'string') rememberTutorLocally(codename, data.tutorId)
+    const messages = clean(toList(data?.messages))
+
+    // the tutor this session was started with, so any device opens the same one
+    const tutorId = tutorOf(data, messages, codename)
+    if (tutorId) {
+      rememberTutorLocally(codename, tutorId)
+      // put a missing tutorId back into the database
+      if (data?.tutorId !== tutorId) {
+        update(sessionRef(codename), { tutorId }).catch((err) =>
+          console.error('Could not save the tutor:', err)
+        )
+      }
+    }
 
     return {
       ok: true,
-      messages: clean(toList(data?.messages)),
+      messages,
       tutorHistory: clean(toList(data?.tutorHistory)),   // Tutoring Mode history (empty if none yet)
     }
   } catch (err) {
