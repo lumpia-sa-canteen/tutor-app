@@ -18,6 +18,7 @@
   z-index: 8500;
   display: grid;
   place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);   /* so the window can never be taller than the screen */
   background: rgba(0, 0, 0, 0.45);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -127,3 +128,26 @@
 }
 
 @keyframes tryit-in { from { opacity: 0; } }
+
+/* short screens (phones held sideways, the APK): each part is only as tall as it needs,
+   so the title, question, answer box and Check button all fit and the window scrolls */
+@media (max-height: 600px) {
+  .tryit__window {
+    width: 96%;
+    height: 96%;
+    padding: 0.6rem 1rem;
+    translate: none;
+  }
+  .tryit h2 { font-size: 1.1rem; }
+  .tryit h2, .tryit h3 { margin-bottom: 0.4rem; }
+  .tryit__body {
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+    padding-top: 0.6rem;
+  }
+  .tryit__part > p { max-height: none; }
+  .tryit pre { flex: none; min-height: 0; max-height: 8rem; }
+  .tryit textarea { flex: none; height: 6rem; min-height: 0; }
+  .tryit__row { height: auto; min-height: 2.6rem; overflow: visible; }
+}
