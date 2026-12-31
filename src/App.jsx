@@ -330,6 +330,7 @@ export default function App() {
       key: d.key + 1,
       messages: result.messages,
       tutorHistory: result.tutorHistory,
+      guide: result.guide,
     }));
     return '';
   };
@@ -358,6 +359,7 @@ export default function App() {
         key: d.key + 1,
         messages: result.messages,
         tutorHistory: result.tutorHistory,
+        guide: result.guide,
       }));
       setCurtain(false);                           // fade back in
 
