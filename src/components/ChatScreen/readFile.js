@@ -1,6 +1,8 @@
 // Reads an uploaded file in the browser and returns { name, content, images, truncated }.
 //   content: plain text found in the file (can be empty)
 //   images:  up to MAX_IMAGES small pictures as data URLs (photos, graphs, pdf pages, pictures inside Word files)
+import { GUIDE_MAX_CHARS } from './studyGuide'
+
 
 const MAX_CHARS = 30000     // bigger files are cut so the request stays small
 const MAX_IMAGES = 4        // pictures sent to the AI per file
@@ -142,6 +144,10 @@ export async function readFile(file) {
   return {
     name,
     content: truncated ? text.slice(0, MAX_CHARS) : text,
+    
+        // PDFs keep much more text, for the study guide
+
+    ...(lower.endsWith('.pdf') && { full: text.slice(0, GUIDE_MAX_CHARS) }),
     images: images.slice(0, MAX_IMAGES),
     truncated,
   }
