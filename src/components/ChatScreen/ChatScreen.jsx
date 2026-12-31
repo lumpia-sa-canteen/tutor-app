@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import useParallax from '../../hooks/useParallax';
-import { getReply, getLesson } from './getReply';
+import { getReply, getLesson, getStudyPlan } from './getReply';
+import { GUIDE_MIN_CHARS, splitParts, cleanTopics, topicText, topicRequest } from './studyGuide';
+import StudyPlan from './StudyPlan';
 import { splitReply, extFor, saveBlock } from './downloadFile';
 import { saveFile, downloadLesson } from './exportDocument';
 import { playReplySound } from './playSound';
-import { saveSession } from '../../data/sessionApi';
+import { saveSession, saveGuide, saveGuideProgress } from '../../data/sessionApi';
 import { getTutor } from '../../data/tutors';
 import { kindOf } from './LessonKind';
 import GraphButton from './GraphButton';
@@ -31,7 +33,8 @@ export default function ChatScreen({
   tutor = getTutor(),                            // the chosen tutor (see data/tutors.js)
   codename = '',
   initialMessages = null,                        // a loaded session's history, or null for a new chat
-  initialTutorHistory = null,                    // a loaded session's Tutoring Mode history, or null
+  initialTutorHistory = null,
+  initialGuide = null,                           // a loaded session's study plan, or null                    // a loaded session's Tutoring Mode history, or null
   onHome,                                        // called when the Home bar is pressed
   onLoadSession,                                 // async (codename) => '' on success, or an error message
 }) {
@@ -75,6 +78,7 @@ export default function ChatScreen({
   const [curtain, setCurtain] = useState('off');         // 'off', 'close' or 'open'
   // a loaded session: the current lesson is the last tutor reply (it is saved as JSON text)
   const [lesson, setLesson] = useState(() => {
+    if (initialGuide?.current === -1) return null;   // a new plan with no topic opened yet
     const last = [...(initialTutorHistory || [])].reverse().find((m) => m.role === 'bot');
     try {
       return last ? JSON.parse(last.text) : null;
@@ -89,6 +93,7 @@ export default function ChatScreen({
   const [tutorAttached, setTutorAttached] = useState(null);   // file waiting to be sent in Tutoring Mode
   const [tutorWaiting, setTutorWaiting] = useState(false);
   const [tutorError, setTutorError] = useState('');
+  const [guide, setGuide] = useState(initialGuide);      // study plan made from a PDF
   const [copied, setCopied] = useState(false);
   const [sampleOpen, setSampleOpen] = useState(false);   // the sample input / output box (coding tutor)
   const [sampleSeen, setSampleSeen] = useState(false);   // true once the hopping box was clicked
@@ -195,27 +200,17 @@ export default function ChatScreen({
     setSampleOpen((o) => !o);
   };
 
-  // asks the tutor to teach something (optionally about an attached file); the answer fills the boxes
-  const handleTutorSend = async (e) => {
-    e.preventDefault();
-    const file = tutorAttached;
-    const text =
-      tutorDraft.trim() || (file ? 'Please read this file and teach me what it does.' : '');
-    if (!text || tutorWaiting) return;
-
+    // gets one lesson and shows it. `source` is file text for the study guide;
+  // `alone` leaves out the earlier conversation. Returns true when it worked.
+  const teach = async (userMessage, { source, alone = false } = {}) => {
     const before = tutorHistory;
-    const next = [
-      ...before,
-      { id: tutorIdRef.current++, role: 'user', text, ...(file && { file }) },
-    ];
+    const next = [...before, userMessage];
     setTutorHistory(next);
-    setTutorDraft('');
-    setTutorAttached(null);
     setTutorWaiting(true);
     setTutorError('');
 
     try {
-      const result = await getLesson(next, tutor, { codename});
+      const result = await getLesson(alone ? [userMessage] : next, tutor, { codename, source });
       setLesson(result);
       setLessonN((n) => n + 1);
       setSampleOpen(false);                       // a new lesson: the sample box starts closed
@@ -229,14 +224,83 @@ export default function ChatScreen({
       persist(messages, withLesson);              // saves the chat and the tutoring history
       playReplySound();
       showChibi();
+      return true;
     } catch (err) {
       setTutorHistory(before);                    // forget the request that failed
       setTutorError(
         err?.offTopic ? err.message : 'I could not build that lesson. Please try again.'
       );
+      return false;
     } finally {
       setTutorWaiting(false);
     }
+  };
+
+  // a PDF was attached: list its topics as a study plan
+  const makePlan = async (file) => {
+    setTutorWaiting(true);
+    setTutorError('');
+    try {
+      const parts = splitParts(file.full);
+      const raw = await getStudyPlan(parts, file.name, tutor, { codename });
+      const topics = cleanTopics(raw, parts.length);
+      if (!topics.length) throw new Error('No topics');
+
+      const plan = { name: file.name.slice(0, 200), text: file.full, topics, current: -1, done: [] };
+      setGuide(plan);
+      setLesson(null);
+      setConnected(true);
+      if (codename && !(await saveGuide(codename, plan))) {
+        setTutorError('The plan works now, but it could not be saved for Load Session.');
+      }
+      playReplySound();
+      showChibi();
+    } catch (err) {
+      setTutorError(
+        err?.offTopic ? err.message : 'I could not make a study plan from that file. Please try again.'
+      );
+    } finally {
+      setTutorWaiting(false);
+    }
+  };
+
+  // Start, Next topic, or a topic picked from the list
+  const openTopic = async (index) => {
+    if (tutorWaiting) return;
+    const message = { id: tutorIdRef.current++, role: 'user', text: topicRequest(guide, index) };
+    const ok = await teach(message, { source: topicText(guide, index), alone: true });
+    if (!ok) return;                              // progress only moves when the lesson arrived
+
+    const done = guide.done.includes(index) ? guide.done : [...guide.done, index];
+    setGuide({ ...guide, current: index, done });
+    if (codename) saveGuideProgress(codename, index, done);
+  };
+
+  const endPlan = () => {
+    setGuide(null);
+    if (codename) saveGuide(codename, null);
+  };
+
+  // asks the tutor to teach something (optionally about an attached file); the answer fills the boxes
+  const handleTutorSend = async (e) => {
+    e.preventDefault();
+    const file = tutorAttached;
+    const text =
+      tutorDraft.trim() || (file ? 'Please read this file and teach me what it does.' : '');
+    if (!text || tutorWaiting) return;
+
+    setTutorDraft('');
+    setTutorAttached(null);
+
+    // a PDF with real text becomes a study plan (scanned PDFs get a single lesson, as before)
+    if (file?.full?.length >= GUIDE_MIN_CHARS) {
+      await makePlan(file);
+      return;
+    }
+
+    // a follow-up question while studying a plan is answered from the current topic
+    const source = !file && guide ? topicText(guide, guide.current) : undefined;
+    await teach({ id: tutorIdRef.current++, role: 'user', text, ...(file && { file }) }, { source });
   };
 
   // copies the lesson's code
@@ -505,6 +569,16 @@ export default function ChatScreen({
                 </>
               )}
             </header>
+            
+              {guide && (
+              <StudyPlan
+                key={guide.name}
+                guide={guide}
+                busy={tutorWaiting}
+                onOpenTopic={openTopic}
+                onEnd={endPlan}
+              />
+            )}
 
             <div className="tutor__scroll" key={lessonN}>
               {tutorWaiting ? (
