@@ -1,11 +1,12 @@
 // Reads an uploaded file in the browser and returns { name, content, images, truncated }.
 //   content: plain text found in the file (can be empty)
 //   images:  up to MAX_IMAGES small pictures as data URLs (photos, graphs, pdf pages, pictures inside Word files)
-import { GUIDE_MAX_CHARS } from './studyGuide'
+import { GUIDE_MAX_CHARS, GUIDE_MIN_CHARS } from './studyGuide'
 
 
 const MAX_CHARS = 30000     // bigger files are cut so the request stays small
 const MAX_IMAGES = 4        // pictures sent to the AI per file
+const MAX_SCAN_PAGES = 20   // picture-only PDFs: how many pages are read for the study plan
 const MAX_SIDE = 1400       // pictures are shrunk so their longest side is at most this many pixels
 
 export const ACCEPT =
@@ -33,6 +34,23 @@ async function shrinkImage(blob) {
   return canvas.toDataURL('image/jpeg', 0.85)
 }
 
+// draws one PDF page as a JPEG data URL
+async function drawPage(page, quality = 0.85) {
+  const base = page.getViewport({ scale: 1 })
+  const scale = Math.min(2, MAX_SIDE / Math.max(base.width, base.height))
+  const viewport = page.getViewport({ scale })
+
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(viewport.width)
+  canvas.height = Math.round(viewport.height)
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  await page.render({ canvasContext: ctx, canvas, viewport }).promise
+  return canvas.toDataURL('image/jpeg', quality)
+}
+
 // ---------- PDF: the text of every page, and the first pages drawn as pictures ----------
 async function readPdf(file) {
   // the "legacy" build also works in browsers that lack the newest JavaScript features
@@ -53,26 +71,28 @@ async function readPdf(file) {
     // draw the first pages as pictures, so graphs and figures can be seen
     if (images.length < MAX_IMAGES) {
       try {
-        const base = page.getViewport({ scale: 1 })
-        const scale = Math.min(2, MAX_SIDE / Math.max(base.width, base.height))
-        const viewport = page.getViewport({ scale })
-
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(viewport.width)
-        canvas.height = Math.round(viewport.height)
-        const ctx = canvas.getContext('2d')
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-        await page.render({ canvasContext: ctx, canvas, viewport }).promise
-        images.push(canvas.toDataURL('image/jpeg', 0.85))
+        images.push(await drawPage(page))
       } catch {
         /* this page could not be drawn: the text is still used */
       }
     }
   }
 
-  return { text: pages.join('\n\n'), images }
+  const text = pages.join('\n\n')
+
+  // hardly any text: the pages are pictures, so keep them to be read by the AI later
+  if (text.trim().length >= GUIDE_MIN_CHARS) return { text, images }
+
+  const scan = []
+  for (let i = 1; i <= Math.min(pdf.numPages, MAX_SCAN_PAGES); i++) {
+    try {
+      scan.push(await drawPage(await pdf.getPage(i), 0.7))
+    } catch {
+      /* this page could not be drawn: skip it */
+    }
+  }
+
+  return { text, images, scan, cut: pdf.numPages > MAX_SCAN_PAGES }
 }
 
 // ---------- Word: the text, and the pictures inside the document ----------
@@ -124,11 +144,13 @@ export async function readFile(file) {
   const lower = name.toLowerCase()
   let text = ''
   let images = []
+  let scan                      // page pictures of a PDF that has no real text
+  let cut = false
 
   if (IMAGE_EXT.test(lower)) {
     images = [await shrinkImage(file)]
   } else if (lower.endsWith('.pdf')) {
-    ;({ text, images } = await readPdf(file))
+    ;({ text, images, scan, cut = false } = await readPdf(file))
   } else if (lower.endsWith('.docx')) {
     ;({ text, images } = await readDocx(file))
   } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
@@ -142,14 +164,15 @@ export async function readFile(file) {
   text = text.trim()
   if (!text && !images.length) throw new Error('Nothing readable was found in that file.')
 
-  const truncated = text.length > MAX_CHARS
+  const truncated = cut || text.length > MAX_CHARS
   return {
     name,
-    content: truncated ? text.slice(0, MAX_CHARS) : text,
+    content: text.slice(0, MAX_CHARS),
     
         // PDFs keep much more text, for the study guide
 
     ...(lower.endsWith('.pdf') && { full: text.slice(0, GUIDE_MAX_CHARS) }),
+    ...(scan?.length && { scan }),
     images: images.slice(0, MAX_IMAGES),
     truncated,
   }
