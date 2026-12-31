@@ -576,6 +576,7 @@ export default function App() {
           codename={codename}
           initialMessages={chatData.messages}
           initialTutorHistory={chatData.tutorHistory}
+          initialGuide={chatData.guide}
           onHome={goHome}
           onLoadSession={handleLoadInChat}
         />
