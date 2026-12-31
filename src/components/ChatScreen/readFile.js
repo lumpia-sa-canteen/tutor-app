@@ -35,8 +35,10 @@ async function shrinkImage(blob) {
 
 // ---------- PDF: the text of every page, and the first pages drawn as pictures ----------
 async function readPdf(file) {
-  const pdfjs = await import('pdfjs-dist')
-  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  // the "legacy" build also works in browsers that lack the newest JavaScript features
+  // (the default build fails there with errors like "... is not a function")
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default
   pdfjs.GlobalWorkerOptions.workerSrc = worker
 
   const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
