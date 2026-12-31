@@ -36,7 +36,43 @@ function tutorOf(data, messages, codename) {
   return tutors.find((t) => t.greeting(codename) === messages[0]?.text)?.id
 }
 
-// returns { ok: true, messages, tutorHistory } | { ok: false, notFound: true } | { ok: false, offline: true }
+// the saved study plan, or null
+function cleanGuide(g) {
+  if (!g || typeof g.text !== 'string') return null
+  const topics = toList(g.topics).map((t) => ({
+    title: String(t?.title ?? ''),
+    goal: String(t?.goal ?? ''),
+    parts: toList(t?.parts),
+  }))
+  if (!topics.length) return null
+  return {
+    name: String(g.name ?? 'file.pdf'),
+    text: g.text,
+    topics,
+    current: Number.isInteger(g.current) ? g.current : -1,
+    done: toList(g.done).filter(Number.isInteger),
+  }
+}
+
+async function writeGuide(codename, changes) {
+  if (!db || !valid(codename)) return false
+  try {
+    await withTimeout(update(sessionRef(codename), { ...changes, updatedAt: serverTimestamp() }))
+    return true
+  } catch (err) {
+    console.error('Could not save the study plan:', err)
+    return false
+  }
+}
+
+// saves a whole study plan (null removes it)
+export const saveGuide = (codename, guide) => writeGuide(codename, { guide })
+
+// saves only how far the user got
+export const saveGuideProgress = (codename, current, done) =>
+  writeGuide(codename, { 'guide/current': current, 'guide/done': done })
+
+// returns { ok: true, messages, tutorHistory, guide } | { ok: false, notFound: true } | { ok: false, offline: true }
 export async function loadSession(codename) {
   if (!db) return { ok: false, offline: true }
   if (!valid(codename)) return { ok: false, notFound: true }
@@ -65,6 +101,7 @@ export async function loadSession(codename) {
       ok: true,
       messages,
       tutorHistory: clean(toList(data?.tutorHistory)),   // Tutoring Mode history (empty if none yet)
+      guide: cleanGuide(data?.guide),
     }
   } catch (err) {
     console.error('Could not load the session:', err)
