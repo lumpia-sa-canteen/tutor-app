@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import useParallax from '../../hooks/useParallax';
-import { getReply, getLesson, getStudyPlan } from './getReply';
-import { GUIDE_MIN_CHARS, splitParts, cleanTopics, topicText, topicRequest } from './studyGuide';
+import { getReply, getLesson, getStudyPlan, readScannedPages } from './getReply';
+import { GUIDE_MIN_CHARS, GUIDE_MAX_CHARS, splitParts, cleanTopics, topicText, topicRequest } from './studyGuide';
 import StudyPlan from './StudyPlan';
 import { splitReply, extFor, saveBlock } from './downloadFile';
 import { saveFile, downloadLesson } from './exportDocument';
@@ -241,12 +241,19 @@ export default function ChatScreen({
     setTutorWaiting(true);
     setTutorError('');
     try {
-      const parts = splitParts(file.full);
+      // a picture-only PDF: the AI reads the pages into text first
+      let fileText = file.full;
+      if (file.scan) {
+        fileText = (await readScannedPages(file.scan, file.name, tutor, { codename })).slice(0, GUIDE_MAX_CHARS);
+        if (fileText.length < GUIDE_MIN_CHARS) throw new Error('No readable text');
+      }
+
+      const parts = splitParts(fileText);
       const raw = await getStudyPlan(parts, file.name, tutor, { codename });
       const topics = cleanTopics(raw, parts.length);
       if (!topics.length) throw new Error('No topics');
 
-      const plan = { name: file.name.slice(0, 200), text: file.full, topics, current: -1, done: [] };
+      const plan = { name: file.name.slice(0, 200), text: fileText, topics, current: -1, done: [] };
       setGuide(plan);
       setLesson(null);
       setConnected(true);
@@ -292,8 +299,8 @@ export default function ChatScreen({
     setTutorDraft('');
     setTutorAttached(null);
 
-    // a PDF with real text becomes a study plan (scanned PDFs get a single lesson, as before)
-    if (file?.full?.length >= GUIDE_MIN_CHARS) {
+    // a PDF becomes a study plan, whether its pages hold real text or pictures
+    if (file?.scan || file?.full?.length >= GUIDE_MIN_CHARS) {
       await makePlan(file);
       return;
     }
