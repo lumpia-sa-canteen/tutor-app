@@ -1,7 +1,8 @@
-// Study guide: turns a long PDF's text into topics. Plain helpers, no screen code.
+// Study guide: turns a PDF's or Word file's text into topics. Plain helpers, no screen code.
 
-export const GUIDE_MAX_CHARS = 120000   // how much of a PDF the guide keeps (about 40 pages)
-export const GUIDE_MIN_CHARS = 200      // less text than this: probably a scanned PDF
+export const GUIDE_MAX_CHARS = 120000   // how much of a file the guide keeps (about 40 pages)
+export const GUIDE_MIN_CHARS = 200      // less text than this: probably a picture
+export const GUIDE_MAX_PICTURES = 20    // pictures or picture pages read per file
 const PART_CHARS = 3000
 const TOPIC_MAX_CHARS = 30000           // how much of the file one lesson is given
 
@@ -63,4 +64,57 @@ export const topicRequest = (guide, index) => {
     `Teach me topic ${index + 1} of ${guide.topics.length} from my file "${guide.name}": ${t.title}. ` +
     `${t.goal} Teach only this topic, thoroughly, using the file.`
   )
+}
+
+// ---------- reading files that mix text and pictures ----------
+
+// Each page is a list of lines. Lines found on half the pages or more (headers,
+// footers, watermarks) are removed, so they do not make a picture page look like text
+export function dropRepeated(pages) {
+  const key = (line) => line.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim()
+  const count = new Map()
+  pages.forEach((lines) => new Set(lines.map(key)).forEach((k) => count.set(k, (count.get(k) ?? 0) + 1)))
+  const limit = Math.max(2, Math.ceil(pages.length / 2))
+  return pages.map((lines) => lines.filter((l) => count.get(key(l)) < limit).join(' ').trim())
+}
+
+// turns the HTML made from a Word file into [{ text } or { pic: number }], in order
+export function htmlToSegments(html) {
+  const entities = { lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' }
+  const plain = (s) =>
+    s
+      .replace(/<\/(td|th)>/g, ' | ')
+      .replace(/<br\s*\/?>|<\/(p|h\d|li|tr)>/g, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&(lt|gt|quot|#39|amp);/g, (_, e) => entities[e])
+      .replace(/\n \| /g, ' | ')            // keeps a table row on one line
+      .replace(/\n{2,}/g, '\n')
+      .trim()
+
+  // splitting on the picture tags leaves: text, number, text, number, text...
+  return html
+    .split(/<img[^>]*src="pic:(\d+)"[^>]*>/)
+    .map((piece, i) => (i % 2 ? { pic: Number(piece) } : { text: plain(piece) }))
+    .filter((s) => 'pic' in s || s.text)
+}
+
+// splits the AI's reply for `count` pictures at its [PAGE n] lines
+export function splitPages(reply, count) {
+  const out = Array(count).fill('')
+  const pieces = reply.split(/^\W*\[PAGE (\d+)\]\W*$/m)
+  if (pieces.length === 1) out[0] = reply.trim()      // no markers: keep it all together
+  for (let i = 1; i < pieces.length; i += 2) {
+    const n = Number(pieces[i]) - 1
+    if (n >= 0 && n < count) out[n] = pieces[i + 1].trim()
+  }
+  return out
+}
+
+// puts the text read from each picture back where the picture was
+export function joinSegments(segments, readTexts) {
+  let n = 0
+  return segments
+    .map((s) => (s.image ? readTexts[n++] || s.text : s.text))
+    .filter(Boolean)
+    .join('\n\n')
 }
