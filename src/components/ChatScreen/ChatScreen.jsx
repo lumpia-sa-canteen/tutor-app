@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import useParallax from '../../hooks/useParallax';
 import { getReply, getLesson, getStudyPlan, readScannedPages } from './getReply';
-import { GUIDE_MIN_CHARS, GUIDE_MAX_CHARS, splitParts, cleanTopics, topicText, topicRequest } from './studyGuide';
+import { GUIDE_MIN_CHARS, GUIDE_MAX_CHARS, splitParts, cleanTopics, topicText, topicRequest, joinSegments } from './studyGuide';
 import StudyPlan from './StudyPlan';
 import { splitReply, extFor, saveBlock } from './downloadFile';
 import { saveFile, downloadLesson } from './exportDocument';
@@ -93,7 +93,7 @@ export default function ChatScreen({
   const [tutorAttached, setTutorAttached] = useState(null);   // file waiting to be sent in Tutoring Mode
   const [tutorWaiting, setTutorWaiting] = useState(false);
   const [tutorError, setTutorError] = useState('');
-  const [guide, setGuide] = useState(initialGuide);      // study plan made from a PDF
+  const [guide, setGuide] = useState(initialGuide);      // study plan made from a PDF or Word file
   const [copied, setCopied] = useState(false);
   const [sampleOpen, setSampleOpen] = useState(false);   // the sample input / output box (coding tutor)
   const [sampleSeen, setSampleSeen] = useState(false);   // true once the hopping box was clicked
@@ -236,15 +236,17 @@ export default function ChatScreen({
     }
   };
 
-  // a PDF was attached: list its topics as a study plan
+  // a PDF or Word file was attached: list its topics as a study plan
   const makePlan = async (file) => {
     setTutorWaiting(true);
     setTutorError('');
     try {
-      // a picture-only PDF: the AI reads the pages into text first
+      // pictures and picture pages: the AI reads them into text first
       let fileText = file.full;
-      if (file.scan) {
-        fileText = (await readScannedPages(file.scan, file.name, tutor, { codename })).slice(0, GUIDE_MAX_CHARS);
+      if (file.segments) {
+        const pictures = file.segments.filter((s) => s.image).map((s) => s.image);
+        const read = await readScannedPages(pictures, file.name, tutor, { codename });
+        fileText = joinSegments(file.segments, read).slice(0, GUIDE_MAX_CHARS);
         if (fileText.length < GUIDE_MIN_CHARS) throw new Error('No readable text');
       }
 
@@ -299,8 +301,8 @@ export default function ChatScreen({
     setTutorDraft('');
     setTutorAttached(null);
 
-    // a PDF becomes a study plan, whether its pages hold real text or pictures
-    if (file?.scan || file?.full?.length >= GUIDE_MIN_CHARS) {
+    // a PDF or Word file becomes a study plan, whether it holds real text, pictures or both
+    if (file?.segments || file?.full?.length >= GUIDE_MIN_CHARS) {
       await makePlan(file);
       return;
     }
