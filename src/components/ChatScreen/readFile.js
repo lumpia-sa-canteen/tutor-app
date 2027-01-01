@@ -1,13 +1,15 @@
 // Reads an uploaded file in the browser and returns { name, content, images, truncated }.
+// PDF and Word files also get `full` (longer text for the study plan) and, when some of
+// the file is pictures, `segments`: [{ text } or { image, text }] in reading order.
 //   content: plain text found in the file (can be empty)
 //   images:  up to MAX_IMAGES small pictures as data URLs (photos, graphs, pdf pages, pictures inside Word files)
-import { GUIDE_MAX_CHARS, GUIDE_MIN_CHARS } from './studyGuide'
-
+import { GUIDE_MAX_CHARS, GUIDE_MIN_CHARS, GUIDE_MAX_PICTURES, dropRepeated, htmlToSegments } from './studyGuide'
 
 const MAX_CHARS = 30000     // bigger files are cut so the request stays small
 const MAX_IMAGES = 4        // pictures sent to the AI per file
-const MAX_SCAN_PAGES = 20   // picture-only PDFs: how many pages are read for the study plan
 const MAX_SIDE = 1400       // pictures are shrunk so their longest side is at most this many pixels
+const ICON_AREA = 40000     // Word pictures smaller than this (200 x 200) are icons or logos
+const DRAWING_PATHS = 100   // a page with this many shapes may be handwriting or a drawing
 
 export const ACCEPT =
   '.txt,.md,.csv,.json,.html,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.sql,.xml,.yml,.yaml,.sh,.tex,' +
@@ -51,7 +53,17 @@ async function drawPage(page, quality = 0.85) {
   return canvas.toDataURL('image/jpeg', quality)
 }
 
-// ---------- PDF: the text of every page, and the first pages drawn as pictures ----------
+// does this page hold a picture, or enough drawn shapes to be handwriting or a diagram?
+async function hasPicture(page, OPS) {
+  const { fnArray } = await page.getOperatorList()
+  const pictures = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat]
+  return (
+    fnArray.some((fn) => pictures.includes(fn)) ||
+    fnArray.filter((fn) => fn === OPS.constructPath).length >= DRAWING_PATHS
+  )
+}
+
+// ---------- PDF: the text of every page, and pictures of the pages that need reading ----------
 async function readPdf(file) {
   // the "legacy" build also works in browsers that lack the newest JavaScript features
   // (the default build fails there with errors like "... is not a function")
@@ -61,12 +73,21 @@ async function readPdf(file) {
 
   const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
   const pages = []
+  const lines = []
   const images = []
 
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i)
     const content = await page.getTextContent()
     pages.push(content.items.map((it) => it.str).join(' '))
+    lines.push(
+      content.items
+        .map((it) => it.str + (it.hasEOL ? '\n' : ' '))
+        .join('')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    )
 
     // draw the first pages as pictures, so graphs and figures can be seen
     if (images.length < MAX_IMAGES) {
@@ -79,20 +100,36 @@ async function readPdf(file) {
   }
 
   const text = pages.join('\n\n')
+  const own = dropRepeated(lines)                              // page text without headers and watermarks
+  const allPictures = text.trim().length < GUIDE_MIN_CHARS     // hardly any text anywhere
 
-  // hardly any text: the pages are pictures, so keep them to be read by the AI later
-  if (text.trim().length >= GUIDE_MIN_CHARS) return { text, images }
-
-  const scan = []
-  for (let i = 1; i <= Math.min(pdf.numPages, MAX_SCAN_PAGES); i++) {
-    try {
-      scan.push(await drawPage(await pdf.getPage(i), 0.7))
-    } catch {
-      /* this page could not be drawn: skip it */
+  // pages that are pictures are drawn, to be read by the AI later
+  const segments = []
+  let pictures = 0
+  let length = 0
+  let cut = false
+  for (let i = 0; i < pages.length && length < GUIDE_MAX_CHARS; i++) {
+    const segment = { text: pages[i] }
+    if (allPictures || own[i].length < GUIDE_MIN_CHARS) {
+      try {
+        const page = await pdf.getPage(i + 1)
+        if (allPictures || (await hasPicture(page, pdfjs.OPS))) {
+          if (pictures < GUIDE_MAX_PICTURES) {
+            segment.image = await drawPage(page, 0.7)
+            pictures++
+          } else {
+            cut = true                                         // too many picture pages
+          }
+        }
+      } catch {
+        /* this page could not be drawn: its text is still used */
+      }
     }
+    segments.push(segment)
+    length += segment.text.length
   }
 
-  return { text, images, scan, cut: pdf.numPages > MAX_SCAN_PAGES }
+  return { text, images, segments, cut }
 }
 
 // ---------- Word: the text, and the pictures inside the document ----------
@@ -103,30 +140,48 @@ async function readDocx(file) {
 
   const { value: text } = await mammoth.extractRawText({ arrayBuffer })
 
+  // the HTML version keeps track of where each picture sits between the paragraphs
   const found = []
-  await mammoth.convertToHtml(
+  const { value: html } = await mammoth.convertToHtml(
     { arrayBuffer },
     {
       convertImage: mammoth.images.imgElement(async (img) => {
-        if (found.length < MAX_IMAGES) {
-          const b64 = await img.read('base64')
-          found.push(`data:${img.contentType};base64,${b64}`)
-        }
-        return { src: '' }
+        const b64 = await img.read('base64')
+        return { src: `pic:${found.push(`data:${img.contentType};base64,${b64}`) - 1}` }
       }),
     }
   )
 
   const images = []
-  for (const url of found) {
+  const segments = []
+  let pictures = 0
+  let cut = false
+  for (const segment of htmlToSegments(html)) {
+    if (!('pic' in segment)) {
+      segments.push(segment)
+      continue
+    }
     try {
-      images.push(await shrinkImage(await (await fetch(url)).blob()))
+      const blob = await (await fetch(found[segment.pic])).blob()
+      const bmp = await createImageBitmap(blob)
+      const icon = bmp.width * bmp.height < ICON_AREA
+      bmp.close?.()
+      const wanted = !icon && pictures < GUIDE_MAX_PICTURES
+      if (!icon && !wanted) cut = true
+      if (!wanted && images.length >= MAX_IMAGES) continue
+
+      const small = await shrinkImage(blob)
+      if (images.length < MAX_IMAGES) images.push(small)
+      if (wanted) {
+        segments.push({ image: small, text: '' })
+        pictures++
+      }
     } catch {
-      /* a picture format the browser cannot show (for example .emf): skip it */
+      cut = true   /* a picture format the browser cannot show (for example .emf): skip it */
     }
   }
 
-  return { text, images }
+  return { text, images, segments, cut }
 }
 
 // ---------- Excel: every sheet as CSV ----------
@@ -144,15 +199,15 @@ export async function readFile(file) {
   const lower = name.toLowerCase()
   let text = ''
   let images = []
-  let scan                      // page pictures of a PDF that has no real text
+  let segments                  // PDF and Word: text and pictures in reading order
   let cut = false
 
   if (IMAGE_EXT.test(lower)) {
     images = [await shrinkImage(file)]
   } else if (lower.endsWith('.pdf')) {
-    ;({ text, images, scan, cut = false } = await readPdf(file))
+    ;({ text, images, segments, cut } = await readPdf(file))
   } else if (lower.endsWith('.docx')) {
-    ;({ text, images } = await readDocx(file))
+    ;({ text, images, segments, cut } = await readDocx(file))
   } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
     ;({ text, images } = await readSheet(file))
   } else if (lower.endsWith('.doc')) {
@@ -165,14 +220,13 @@ export async function readFile(file) {
   if (!text && !images.length) throw new Error('Nothing readable was found in that file.')
 
   const truncated = cut || text.length > MAX_CHARS
+  const planFile = lower.endsWith('.pdf') || lower.endsWith('.docx')
   return {
     name,
     content: text.slice(0, MAX_CHARS),
-    
-        // PDFs keep much more text, for the study guide
-
-    ...(lower.endsWith('.pdf') && { full: text.slice(0, GUIDE_MAX_CHARS) }),
-    ...(scan?.length && { scan }),
+    // PDF and Word files keep much more text, for the study plan
+    ...(planFile && { full: text.slice(0, GUIDE_MAX_CHARS) }),
+    ...(segments?.some((x) => x.image) && { segments }),
     images: images.slice(0, MAX_IMAGES),
     truncated,
   }
