@@ -13,6 +13,7 @@ import GraphButton from './GraphButton';
 import SampleBox from './SampleBox';
 import AttachControl from './AttachControl';
 import LoadPrompt from '../LoadPrompt/LoadPrompt';
+import OffTopicPrompt from '../OffTopicPrompt/OffTopicPrompt';
 import TryItOverlay from '../TryIt/TryItOverlay';
 import './ChatScreen.css';
 
@@ -51,6 +52,7 @@ export default function ChatScreen({
   const startedRef = useRef(false);              // makes sure the first save only happens once
   const [menuOpen, setMenuOpen] = useState(false);
   const [loadOpen, setLoadOpen] = useState(false);       // the "load session" box
+  const [offTopic, setOffTopic] = useState('');          // text of the "off topic" box ('' = closed)
   const [messages, setMessages] = useState(() =>
     initialMessages?.length
       ? initialMessages
@@ -227,9 +229,8 @@ export default function ChatScreen({
       return true;
     } catch (err) {
       setTutorHistory(before);                    // forget the request that failed
-      setTutorError(
-        err?.offTopic ? err.message : 'I could not build that lesson. Please try again.'
-      );
+      if (err?.offTopic) setOffTopic(err.message);
+      else setTutorError('I could not build that lesson. Please try again.');
       return false;
     } finally {
       setTutorWaiting(false);
@@ -265,9 +266,8 @@ export default function ChatScreen({
       playReplySound();
       showChibi();
     } catch (err) {
-      setTutorError(
-        err?.offTopic ? err.message : 'I could not make a study plan from that file. Please try again.'
-      );
+      if (err?.offTopic) setOffTopic(err.message);
+      else setTutorError('I could not make a study plan from that file. Please try again.');
     } finally {
       setTutorWaiting(false);
     }
@@ -397,7 +397,12 @@ export default function ChatScreen({
       persist(withReply);                        // save the chat under the codename
       playReplySound();                          // random sound when the bot replies
       showChibi();                               // chibi hops in for 3 seconds
-    } catch {
+    } catch (err) {
+      if (err?.offTopic) {
+        setMessages(messages);                   // the off topic question leaves the chat too
+        setOffTopic(err.message);
+        return;
+      }
       setMessages((m) => [
         ...m,
         { id: idRef.current++, role: 'bot', text: 'Something went wrong. Please try again.' },
@@ -813,6 +818,9 @@ export default function ChatScreen({
       {tryOpen && lesson && (
         <TryItOverlay lesson={lesson} tutor={tutor} codename={codename} onClose={() => setTryOpen(false)} />
       )}
+
+      {/* a question outside the tutor's subject */}
+      {offTopic && <OffTopicPrompt message={offTopic} onClose={() => setOffTopic('')} />}
 
       {/* codename box for loading a session */}
       {loadOpen && <LoadPrompt onSubmit={onLoadSession} onClose={() => setLoadOpen(false)} />}
