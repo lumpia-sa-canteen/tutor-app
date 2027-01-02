@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getParallax } from '../data/parallax';
 
 // parallax effect: the cursor on a computer, tilting the phone on Android.
 // It writes --mx and --my (both -1 to 1) onto the element that gets the ref.
@@ -78,8 +79,9 @@ export default function useParallax(ease = 0.08)
         {
             current.x += (target.x - current.x) * ease;
             current.y += (target.y - current.y) * ease;
-            el.style.setProperty('--mx', current.x.toFixed(4));
-            el.style.setProperty('--my', current.y.toFixed(4));
+            const strength = getParallax() / 100;      // Menu > Parallax
+            el.style.setProperty('--mx', (current.x * strength).toFixed(4));
+            el.style.setProperty('--my', (current.y * strength).toFixed(4));
             frame = requestAnimationFrame(tick);
         };
 
