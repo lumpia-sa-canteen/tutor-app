@@ -23,7 +23,7 @@
 /* moves opposite to the cursor (parallax) */
 .scene__bg {
   position: absolute;
-  inset: -40px -40px -40px -20px;
+  inset: -40px;
   transform: translate3d(calc(var(--mx) * -20px), calc(var(--my) * -14px), 0);
   will-change: transform;
 }
@@ -60,6 +60,11 @@
   will-change: transform;
 }
 
+/* four buttons plus the back button need a fifth slot */
+.scene__panel:has(.menu__item:nth-child(4)):has(.menu__back) {
+  height: calc(var(--bar-h) * 5 + var(--bar-gap) * 4);
+}
+
 /* the sliders need more room than a button */
 .scene__panel:has(.scene__bar:not(.scene__bar--extra) > .volume) {
   --bar-w: max(28%, 360px);
@@ -90,6 +95,7 @@
 .menu__item:nth-child(4) { --i: 3; }
 .menu:has(.menu__item:nth-child(2):last-child) + .menu__back { --i: 2; }
 .menu:has(.menu__item:nth-child(3):last-child) + .menu__back { --i: 3; }
+.menu:has(.menu__item:nth-child(4):last-child) + .menu__back { --i: 4; }
 .scene__bar--extra > .volume { --i: 0; }
 .scene__bar:not(.scene__bar--extra) > .volume { --i: 1; }
 .volume + .menu__back { --i: 2; }
