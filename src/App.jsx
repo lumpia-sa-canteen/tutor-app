@@ -3,6 +3,7 @@ import ParallaxScene from './components/ParallaxScene/ParallaxScene';
 import MainMenu from './components/MainMenu/MainMenu';
 import VolumeControl, { VolumeSlider } from './components/VolumeControl/VolumeControl';
 import ScaleControl from './components/ScaleControl/ScaleControl';
+import ParallaxControl from './components/ParallaxControl/ParallaxControl';
 import IntroScreen from './components/IntroScreen/IntroScreen';
 import SessionScreen from './components/SessionScreen/SessionScreen';
 import ChatScreen from './components/ChatScreen/ChatScreen';
@@ -42,6 +43,7 @@ const subMenus = {
   menu: [
     { id: 'volume', label: 'Volume' },
     { id: 'scale', label: 'Scale' },
+    { id: 'parallax', label: 'Parallax' },
     { id: 'show-hints', label: 'Show Hints' },
   ],
 };
@@ -53,10 +55,11 @@ const backTarget = {
   menu: 'main',
   volume: 'menu',
   scale: 'menu',
+  parallax: 'menu',
 };
 
 // how deep each screen is, so going back slides the picture the other way
-const viewDepth = { main: 0, start: 1, load: 1, menu: 1, volume: 2, scale: 2 };
+const viewDepth = { main: 0, start: 1, load: 1, menu: 1, volume: 2, scale: 2, parallax: 2 };
 
 // (the session screen's dialogue now comes from the chosen tutor, see data/tutors.js)
 
@@ -107,7 +110,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState(undefined);     // NEW: undefined = Firebase is still checking, null = signed out
   const [gateDone, setGateDone] = useState(!authEnabled);  // NEW: true = no sign-in box needed (or not configured)
   const [screen, setScreen] = useState('menu');      // 'menu', 'session', 'chat' or 'dive'
-  const [view, setView] = useState('main');          // 'main', 'start', 'load', 'menu', 'volume' or 'scale'
+  const [view, setView] = useState('main');          // 'main', 'start', 'load', 'menu', 'volume', 'scale' or 'parallax'
   const [nextView, setNextView] = useState(null);    // where the bar is heading
   const [barHidden, setBarHidden] = useState(false);
   const [curtain, setCurtain] = useState(false);     // black overlay for screen changes
@@ -446,7 +449,7 @@ export default function App() {
       setLoadPrompt(true);
       return;
     }
-    if (subMenus[id] || id === 'volume' || id === 'scale') {   // sub menus, the volume and scale screens
+    if (subMenus[id] || id === 'volume' || id === 'scale' || id === 'parallax') {   // sub menus and slider screens
       goTo(id);
       return;
     }
@@ -522,6 +525,11 @@ export default function App() {
               volume={volume}
               onChange={handleVolumeChange}
               onBack={() => goTo(backTarget.volume)}
+            />
+          ) : view === 'parallax' ? (
+            <ParallaxControl
+              onSettle={() => playVoice('/resources/voice/scale_sfx.mp3', { volume: sfxVolume / 100 })}
+              onBack={() => goTo(backTarget.parallax)}
             />
           ) : view === 'scale' ? (
             <ScaleControl
